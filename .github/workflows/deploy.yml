@@ -1,0 +1,151 @@
+name: Deploy Nextio
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: nextio-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install and test frontend
+        env:
+          VITE_API_BASE_URL: ""
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test API
+        run: dotnet test tests/nextio.Api.Tests/nextio.Api.Tests.csproj --configuration Release
+
+      - name: Publish API
+        run: dotnet publish api/nextio.Api.csproj --configuration Release --output api/release
+
+      - name: Remove server configuration from published files
+        run: |
+          rm -f api/release/appsettings.json
+          rm -f api/release/appsettings.*.json
+
+      - name: Prepare remote staging directories
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            rm -rf /tmp/nextio-staging
+            mkdir -p /tmp/nextio-staging/dist
+            mkdir -p /tmp/nextio-staging/release
+
+      - name: Upload frontend
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: dist/*
+          target: /tmp/nextio-staging/dist
+          strip_components: 1
+
+      - name: Upload API
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          source: api/release/*
+          target: /tmp/nextio-staging/release
+          strip_components: 2
+
+      - name: Deploy and restart Nextio
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -e
+
+            APP_DIR=/var/www/gh/nextio
+            RELEASE_DIR="$APP_DIR/api/release"
+            BACKUP_DIR=/tmp/nextio-release-backup
+
+            mkdir -p "$APP_DIR/api"
+            sudo systemctl stop nextio-api.service
+
+            rm -rf "$BACKUP_DIR"
+            if [ -d "$RELEASE_DIR" ]; then
+              mv "$RELEASE_DIR" "$BACKUP_DIR"
+            fi
+
+            mv /tmp/nextio-staging/release "$RELEASE_DIR"
+
+            if [ -d "$BACKUP_DIR" ]; then
+              for file in "$BACKUP_DIR"/appsettings*.json; do
+                if [ -f "$file" ]; then
+                  cp -a "$file" "$RELEASE_DIR/"
+                fi
+              done
+
+              for file in nextio.db nextio.db-shm nextio.db-wal; do
+                if [ -f "$BACKUP_DIR/$file" ]; then
+                  cp -a "$BACKUP_DIR/$file" "$RELEASE_DIR/"
+                fi
+              done
+
+              for directory in backups Logs; do
+                if [ -d "$BACKUP_DIR/$directory" ]; then
+                  cp -a "$BACKUP_DIR/$directory" "$RELEASE_DIR/"
+                fi
+              done
+            fi
+
+            mkdir -p "$APP_DIR/dist"
+            find "$APP_DIR/dist" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+            cp -a /tmp/nextio-staging/dist/. "$APP_DIR/dist/"
+
+            if [ ! -f "$RELEASE_DIR/appsettings.json" ]; then
+              echo "Deployment stopped because appsettings.json is missing on the server."
+              rm -rf "$RELEASE_DIR"
+              if [ -d "$BACKUP_DIR" ]; then
+                mv "$BACKUP_DIR" "$RELEASE_DIR"
+              fi
+              sudo systemctl start nextio-api.service
+              exit 1
+            fi
+
+            if sudo systemctl start nextio-api.service && systemctl is-active --quiet nextio-api.service; then
+              rm -rf "$BACKUP_DIR"
+            else
+              sudo systemctl stop nextio-api.service
+              rm -rf "$RELEASE_DIR"
+              if [ -d "$BACKUP_DIR" ]; then
+                mv "$BACKUP_DIR" "$RELEASE_DIR"
+              fi
+              sudo systemctl start nextio-api.service
+              exit 1
+            fi
+
+            rm -rf /tmp/nextio-staging
+            systemctl status nextio-api.service --no-pager
