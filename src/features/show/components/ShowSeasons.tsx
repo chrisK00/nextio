@@ -4,6 +4,18 @@ import type { TvShow, Season, Episode } from "../../../services/apiTypes"
 import SeasonHeader from './SeasonHeader'
 import styles from '../../../App.module.css'
 
+const episodeAirDateFormatter = new Intl.DateTimeFormat('sv-SE', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+})
+
+function formatEpisodeAirDate(airDate: string): string {
+    const date = new Date(`${airDate.slice(0, 10)}T00:00:00Z`)
+    return Number.isNaN(date.getTime()) ? airDate : episodeAirDateFormatter.format(date)
+}
+
 type ShowSeasonsProps = {
     showId: string
     seasons: Season[]
@@ -32,7 +44,7 @@ function EpisodeDescriptionModal({ ep, showId, onClose }: { ep: Episode; showId:
                 <strong>{ep.title}</strong>
                 <p className={styles.modalEpisodeMeta}>
                     S{ep.season} E{ep.episode}
-                    {ep.airDate ? ` · ${new Date(ep.airDate).toLocaleDateString()}` : ''}
+                    {ep.airDate ? ` · ${formatEpisodeAirDate(ep.airDate)}` : ''}
                 </p>
                 <p className={styles.modalDescription}>
                     {description === null
@@ -102,7 +114,7 @@ function EpisodeButton({ ep, showId, seasonNum, onToggleEpisode, isTracked = tru
                 <span className={styles.episodeTitle}>{loading ? 'Updating…' : ep.title}</span>
                 {ep?.airDate && (
                     <span className={styles.episodeAirDate}>
-                        {ep.airDate}
+                        {formatEpisodeAirDate(ep.airDate)}
                     </span>
                 )}
             </button>

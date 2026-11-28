@@ -1,7 +1,7 @@
 .appShell {
 	width: min(100%, 1180px);
 	margin: 0 auto;
-	padding: 10px 12px 80px;
+	padding: 16px 12px 80px;
 	/* extra bottom padding for bottom nav */
 	box-sizing: border-box;
 }
@@ -1060,18 +1060,19 @@ input:focus-visible {
 .episodeTitle {
 	display: block;
 	font-size: 0.85em;
+	font-weight: 500;
 	word-break: break-word;
-	color: var(--text);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	max-height: 2.4em;
-	line-height: 1.2;
+	color: var(--text-h);
+	line-height: 1.25;
+	width: 100%;
 }
 
 .episodeAirDate {
-	font-size: 0.7rem;
+	font-size: 0.75rem;
+	line-height: 0.8rem;
+	font-weight: 400;
 	color: var(--text);
-	opacity: 0.75;
+	white-space: nowrap;
 }
 
 .badge {

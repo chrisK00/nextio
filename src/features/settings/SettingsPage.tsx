@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAppContext } from '../../state/AppContext'
 import { Link, useNavigate } from 'react-router-dom'
+import { FiLogOut } from 'react-icons/fi'
 import styles from './SettingsPage.module.css'
 import appStyles from '../../App.module.css'
 import * as api from '../../services/api'
@@ -8,7 +9,7 @@ import type { LibrarySyncResponse, LibrarySyncItem, TvShow, LibraryMovie, Server
 import { ShowMediaType } from '../../services/apiTypes'
 
 export default function SettingsPage() {
-  const { settings, toggleSetting, updateSetting, tvShows, refresh } = useAppContext()
+  const { settings, toggleSetting, updateSetting, tvShows, refresh, username, logout } = useAppContext()
   const navigate = useNavigate()
   const [syncLoading, setSyncLoading] = useState(false)
   const [syncResult, setSyncResult] = useState<LibrarySyncResponse | null>(null)
@@ -224,6 +225,24 @@ export default function SettingsPage() {
       </div>
 
       <div className={styles.settingsGrid}>
+        <section className={styles.settingsCard}>
+          <div>
+            <strong>Account</strong>
+            <p>Signed in as {username}</p>
+          </div>
+          <button
+            className={appStyles.secondaryButton}
+            onClick={() => {
+              logout()
+              navigate('/login')
+            }}
+            type="button"
+          >
+            <FiLogOut aria-hidden="true" />
+            Log out
+          </button>
+        </section>
+
         <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
           <div>
             <strong>Library statistics</strong>

@@ -19,11 +19,18 @@ import styles from './App.module.css'
 import { useAppContext } from './state/AppContext'
 
 function AppRouter() {
-	const { settings } = useAppContext()
+	const { settings, isLoading, authLoading } = useAppContext()
+
 	useEffect(() => {
 		if (settings) document.documentElement.dataset.theme = settings.darkMode ? 'dark' : 'light'
 		return () => { delete document.documentElement.dataset.theme }
 	}, [settings])
+
+	useEffect(() => {
+		if (!isLoading && !authLoading) {
+			document.getElementById('startup-splash')?.remove()
+		}
+	}, [isLoading, authLoading])
 
 	return (
 		<>
