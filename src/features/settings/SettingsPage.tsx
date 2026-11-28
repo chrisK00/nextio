@@ -226,7 +226,7 @@ export default function SettingsPage() {
       <div className={styles.settingsGrid}>
         <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
           <div>
-            <strong>Library Statistics</strong>
+            <strong>Library statistics</strong>
             {stats ? (
               <div style={{ display: 'flex', gap: '30px', marginTop: '10px', flexWrap: 'wrap' }}>
                 <div>Total Movies: <strong style={{ color: 'var(--accent)' }}>{stats.totalMovies}</strong></div>
