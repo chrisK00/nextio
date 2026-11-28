@@ -1062,7 +1062,7 @@ input:focus-visible {
 	font-size: 0.85em;
 	font-weight: 500;
 	word-break: break-word;
-	color: var(--text-h);
+	color: color-mix(in srgb, var(--text-h) 80%, var(--text));
 	line-height: 1.25;
 	width: 100%;
 }
