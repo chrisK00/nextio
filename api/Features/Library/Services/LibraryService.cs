@@ -589,7 +589,6 @@ public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService 
     public async Task<IReadOnlyList<RecentEpisodeItem>> GetRecentEpisodesAsync(Guid userId, int days, CancellationToken cancellationToken = default)
     {
         days = Math.Clamp(days, 1, 28);
-        var since = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-days));
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         var shows = await _db.UserTvShows

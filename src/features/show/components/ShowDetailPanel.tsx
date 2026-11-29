@@ -525,7 +525,14 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 					<div className={styles.castSection}>
 						<div className={styles.castList}>
 							{show.cast.slice(0, showAllCast ? 30 : 8).map((member) => (
-								<div key={member.id} className={styles.castListItem}>
+								<a
+									key={member.id}
+									className={styles.castListItem}
+									href={`https://www.google.com/search?q=${encodeURIComponent(member.name + ' actor')}`}
+									target="_blank"
+									rel="noopener noreferrer"
+									title={`Search ${member.name}`}
+								>
 									{member.profileUrl ? (
 										<img src={member.profileUrl} alt={member.name} className={styles.castAvatar} />
 									) : (
@@ -539,7 +546,7 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 											<span className={styles.castCharacter} title={member.character}>{member.character}</span>
 										)}
 									</div>
-								</div>
+								</a>
 							))}
 						</div>
 						{show.cast.length > 8 && (

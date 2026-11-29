@@ -471,6 +471,18 @@
 	}
 
 	.listCard {
+		overflow: hidden;
+	}
+
+	.cardActions {
+		gap: 4px;
+		flex-shrink: 0;
+	}
+
+	.editButton,
+	.deleteButton {
+		padding: 6px;
+		min-width: 36px;
 	}
 
 	/* Exactly 2 cards per row on mobile */

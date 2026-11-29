@@ -62,7 +62,7 @@ type RecentReleasesState = {
 	error: string | null
 }
 
-export default function useRecentReleases(active: boolean, days: number = 7): RecentReleasesState {
+export default function useRecentReleases(active: boolean, days: number = 28): RecentReleasesState {
 	const [state, setState] = useState<RecentReleasesState>({ groups: [], loading: false, error: null })
 
 	useEffect(() => {

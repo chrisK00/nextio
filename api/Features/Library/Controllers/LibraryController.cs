@@ -15,7 +15,7 @@ public sealed class LibraryController(ILibraryService libraryService, IConfigura
     private readonly ILibraryService _libraryService = libraryService;
 
     [HttpGet("tv/recent")]
-    public async Task<IActionResult> GetRecentEpisodes([FromQuery] int days = 7, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetRecentEpisodes([FromQuery] int days = 28, CancellationToken cancellationToken = default)
     {
         var userId = User.GetUserId();
         var items = await _libraryService.GetRecentEpisodesAsync(userId, days, cancellationToken);
