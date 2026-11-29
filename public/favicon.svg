@@ -3,7 +3,7 @@
     <linearGradient id="screen" x1="128" y1="112" x2="384" y2="400" gradientUnits="userSpaceOnUse"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#863bff"/></linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="#000000"/>
-  <g transform="translate(51.2, 51.2) scale(0.8)">
+  <g transform="translate(81.92, 81.92) scale(0.68)">
     <!-- Friendly TV -->
     <rect x="104" y="84" width="304" height="224" rx="42" fill="#1f2028"/>
     <rect x="126" y="106" width="260" height="170" rx="26" fill="url(#screen)"/>

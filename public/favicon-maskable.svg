@@ -4,8 +4,8 @@
   </defs>
   <!-- Full bleed background fills the entire icon including masked areas -->
   <rect width="512" height="512" fill="#000000"/>
-  <!-- Graphic scaled to 80% and centered, keeping it inside the maskable safe zone -->
-  <g transform="translate(51.2, 51.2) scale(0.8)">
+  <!-- Graphic scaled to 68% and centered, keeping it well inside the maskable safe zone -->
+  <g transform="translate(81.92, 81.92) scale(0.68)">
     <!-- Friendly TV -->
     <rect x="104" y="84" width="304" height="224" rx="42" fill="#1f2028"/>
     <rect x="126" y="106" width="260" height="170" rx="26" fill="url(#screen)"/>
