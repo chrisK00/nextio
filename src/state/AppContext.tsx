@@ -43,6 +43,7 @@ type WatchlistItem = TvShow & {
   lastUpdatedAt?: string
   lastSyncedAt?: string
   syncError?: string
+  allEpisodes?: import('../services/apiTypes').TvEpisodeItem[]
 }
 
 type AppContextType = {
@@ -59,6 +60,8 @@ type AppContextType = {
   followShow: (show: TvShow) => Promise<void>
   unfollowShow: (showId: string, mediaType?: 'tv' | 'movie') => Promise<void>
   toggleEpisode: (showId: string, season: number, episode: number) => Promise<void>
+  muteShow: (showId: string) => Promise<void>
+  unmuteShow: (showId: string) => Promise<void>
   toggleSetting: (key: keyof Pick<Settings, 'notificationsEnabled' | 'darkMode' | 'nsfwEnabled'>) => Promise<void>
   updateSetting: <K extends keyof Settings>(key: K, value: Settings[K]) => Promise<void>
   isAuthenticated: boolean
@@ -361,6 +364,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [loadLibrary])
 
+  const muteShow = useCallback(async (showId: string) => {
+    await api.setUpcomingMuted(showId, true)
+    await loadLibrary()
+  }, [loadLibrary])
+
+  const unmuteShow = useCallback(async (showId: string) => {
+    await api.setUpcomingMuted(showId, false)
+    await loadLibrary()
+  }, [loadLibrary])
+
   const toggleEpisode = useCallback(async (showId: string, season: number, episode: number) => {
     // TV progress is always saved server-side, then we reload the library so derived state stays in sync.
     await api.setLibraryEpisodeWatched(showId, season, episode)
@@ -399,6 +412,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     followShow,
     unfollowShow,
     toggleEpisode,
+    muteShow,
+    unmuteShow,
     toggleSetting,
     updateSetting,
     isAuthenticated: !!token || offlineAuthenticated,
@@ -479,7 +494,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLibraryLastUpdatedAt(null)
       setIsLibraryLoaded(true)
     }
-  }), [tvShows, settings, isLoadingSettings, isLibraryLoaded, libraryError, libraryIsStale, libraryIsRefreshing, libraryLastUpdatedAt, isOnline, token, offlineAuthenticated, username, refresh, followShow, unfollowShow, toggleEpisode, toggleSetting, updateSetting, authLoading])
+  }), [tvShows, settings, isLoadingSettings, isLibraryLoaded, libraryError, libraryIsStale, libraryIsRefreshing, libraryLastUpdatedAt, isOnline, token, offlineAuthenticated, username, refresh, followShow, unfollowShow, toggleEpisode, muteShow, unmuteShow, toggleSetting, updateSetting, authLoading])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
@@ -500,6 +515,8 @@ function mapLibraryTvShow(item: LibraryTvShow): WatchlistItem {
     lastUpdatedAt: item.updatedAt,
     lastSyncedAt: item.lastSyncedAt,
     syncError: item.syncError,
+    isUpcomingMuted: item.isUpcomingMuted,
+    allEpisodes: item.episodes,
   }
 }
 

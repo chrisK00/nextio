@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { TvShow } from "../../../services/apiTypes"
 import ShowCard from '../../show/components/ShowCard'
@@ -34,7 +34,7 @@ export default function UnwatchedPage() {
 	const navigate = useNavigate()
 	const [searchParams, setSearchParams] = useSearchParams()
 	const { shows, loading, error, retry } = useShows('unwatched')
-	useAppContext()
+	const { toggleEpisode } = useAppContext()
 	const [lastExportAt, setLastExportAt] = useState<string | null>(null)
 	const [exportStatusLoaded, setExportStatusLoaded] = useState(false)
 	const [showBackupReminder, setShowBackupReminder] = useState(true)
@@ -156,25 +156,32 @@ export default function UnwatchedPage() {
 					<div className={styles.emptyState}>{getEmptyState(filter)}</div>
 				) : (
 					<div className={styles.unwatchedGrid}>
-						{visibleShows.map((show) => (
-							<ShowCard
-								key={show.id}
-								show={show}
-								onClick={handleShowClick}
-								hideEpisodeTitle
-								action={
-									<div className={styles.unwatchedCardFooter}>
-										<span className={styles.unwatchedEpTitle}>
-											{show.nextUserEpisode?.title &&
-												(show.nextUserEpisode.title.length > 20
-													? `${show.nextUserEpisode.title.slice(0, 20)}...`
-													: show.nextUserEpisode.title)}
-										</span>
-										<span className={`${styles.badge} ${styles.badgeNext}`}>▶ S{show.nextUserEpisode?.season} E{show.nextUserEpisode?.episode}</span>
-									</div>
-								}
-							/>
-						))}
+						{visibleShows.map((show) => {
+							const next = show.nextUserEpisode
+							return (
+								<ShowCard
+									key={show.id}
+									show={show}
+									onClick={handleShowClick}
+									hideEpisodeTitle
+									watchedAction={next ? {
+										label: `Mark S${next.season} E${next.episode} watched`,
+										onClick: () => toggleEpisode(show.id, next.season, next.episode),
+									} : undefined}
+									action={
+										<div className={styles.unwatchedCardFooter}>
+											<span className={styles.unwatchedEpTitle}>
+												{next?.title &&
+													(next.title.length > 20
+														? `${next.title.slice(0, 20)}...`
+														: next.title)}
+											</span>
+											<span className={`${styles.badge} ${styles.badgeNext}`}>▶ S{next?.season} E{next?.episode}</span>
+										</div>
+									}
+								/>
+							)
+						})}
 					</div>
 				)}
 			</section>

@@ -127,6 +127,15 @@ public sealed class TmdbDetailResponse
 
     [JsonPropertyName("seasons")]
     public TmdbSeason[] Seasons { get => field.Where(x => x.SeasonNumber != 0).ToArray(); init; } = [];
+
+    [JsonPropertyName("credits")]
+    public TmdbCreditsResponse? Credits { get; init; }
+
+    [JsonPropertyName("release_dates")]
+    public TmdbReleaseDatesResponse? ReleaseDates { get; init; }
+
+    [JsonPropertyName("content_ratings")]
+    public TmdbContentRatingsResponse? ContentRatings { get; init; }
 }
 
 public sealed class TmdbGenre
@@ -198,6 +207,27 @@ public sealed class TmdbEpisode
 
     [JsonPropertyName("overview")]
     public string? Overview { get; init; }
+
+    [JsonPropertyName("vote_average")]
+    public double? VoteAverage { get; init; }
+
+    [JsonPropertyName("vote_count")]
+    public int? VoteCount { get; init; }
+
+    [JsonPropertyName("runtime")]
+    public int? Runtime { get; init; }
+
+    [JsonPropertyName("still_path")]
+    public string? StillPath
+    {
+        get;
+        init
+        {
+            field = string.IsNullOrEmpty(value) ? null
+                : value.StartsWith("https://") ? value
+                : $"https://image.tmdb.org/t/p/w300{value}";
+        }
+    }
 }
 
 public sealed class TmdbTvDetailsResponse
@@ -216,4 +246,88 @@ public sealed class TmdbTvSeasonInfo
 
     [JsonPropertyName("episode_count")]
     public int EpisodeCount { get; init; }
+}
+
+public sealed class TmdbCreditsResponse
+{
+    [JsonPropertyName("cast")]
+    public IReadOnlyList<TmdbCastItem> Cast { get; init; } = [];
+
+    [JsonPropertyName("crew")]
+    public IReadOnlyList<TmdbCrewItem> Crew { get; init; } = [];
+}
+
+public sealed class TmdbCastItem
+{
+    [JsonPropertyName("id")]
+    public int Id { get; init; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; init; } = string.Empty;
+
+    [JsonPropertyName("character")]
+    public string? Character { get; init; }
+
+    [JsonPropertyName("profile_path")]
+    public string? ProfilePath { get; init; }
+
+    [JsonPropertyName("order")]
+    public int Order { get; init; }
+}
+
+public sealed class TmdbCrewItem
+{
+    [JsonPropertyName("id")]
+    public int Id { get; init; }
+
+    [JsonPropertyName("name")]
+    public string Name { get; init; } = string.Empty;
+
+    [JsonPropertyName("job")]
+    public string? Job { get; init; }
+
+    [JsonPropertyName("department")]
+    public string? Department { get; init; }
+}
+
+public sealed class TmdbReleaseDatesResponse
+{
+    [JsonPropertyName("results")]
+    public IReadOnlyList<TmdbReleaseDateCountryResult> Results { get; init; } = [];
+}
+
+public sealed class TmdbReleaseDateCountryResult
+{
+    [JsonPropertyName("iso_3166_1")]
+    public string? Iso3166_1 { get; init; }
+
+    [JsonPropertyName("release_dates")]
+    public IReadOnlyList<TmdbReleaseDateItem> ReleaseDates { get; init; } = [];
+}
+
+public sealed class TmdbReleaseDateItem
+{
+    [JsonPropertyName("certification")]
+    public string? Certification { get; init; }
+
+    [JsonPropertyName("type")]
+    public int Type { get; init; }
+
+    [JsonPropertyName("release_date")]
+    public string? ReleaseDate { get; init; }
+}
+
+public sealed class TmdbContentRatingsResponse
+{
+    [JsonPropertyName("results")]
+    public IReadOnlyList<TmdbContentRatingItem> Results { get; init; } = [];
+}
+
+public sealed class TmdbContentRatingItem
+{
+    [JsonPropertyName("iso_3166_1")]
+    public string? Iso3166_1 { get; init; }
+
+    [JsonPropertyName("rating")]
+    public string? Rating { get; init; }
 }

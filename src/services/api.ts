@@ -41,6 +41,22 @@ function mapSearchItem(result: Record<string, unknown>): TvShow {
 	const voteCount = typeof rawVoteCount === 'number' ? rawVoteCount : undefined;
 	const rawRuntime = result.runtime ?? result.Runtime;
 	const runtime = typeof rawRuntime === 'number' ? rawRuntime : undefined;
+	const rawContentRating = result.contentRating ?? result.ContentRating;
+	const contentRating = typeof rawContentRating === 'string' && rawContentRating.trim() ? rawContentRating.trim() : undefined;
+	const rawCast = result.cast ?? result.Cast;
+	const cast = Array.isArray(rawCast)
+		? rawCast.map((c: any) => ({
+			id: Number(c.id ?? c.Id),
+			name: String(c.name ?? c.Name ?? ''),
+			character: c.character ?? c.Character ? String(c.character ?? c.Character) : undefined,
+			profileUrl: c.profileUrl ?? c.ProfileUrl ? String(c.profileUrl ?? c.ProfileUrl) : undefined,
+			order: Number(c.order ?? c.Order ?? 0)
+		})).filter((c: any) => c.name)
+		: undefined;
+	const rawDirectors = result.directors ?? result.Directors;
+	const directors = Array.isArray(rawDirectors)
+		? rawDirectors.map((d: any) => String(d)).filter(Boolean)
+		: undefined;
 
 	return {
 		id: `${mediaType}:${id}`,
@@ -56,6 +72,9 @@ function mapSearchItem(result: Record<string, unknown>): TvShow {
 		genres,
 		voteCount,
 		runtime,
+		contentRating,
+		cast,
+		directors,
 	}
 }
 
@@ -205,16 +224,36 @@ export async function clearLibraryProgress(showId: string): Promise<void> {
 	await fetchWithAuth(`/library/tv/${encodeURIComponent(showId)}/episodes`, { method: 'DELETE' })
 }
 
+export async function setUpcomingMuted(showId: string, muted: boolean): Promise<void> {
+	await fetchWithAuth(`/library/tv/${encodeURIComponent(showId)}/mute`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ muted }),
+	})
+}
+
 /** Fetch episode overview/description on demand (only called when modal opens). */
-export async function getEpisodeDetail(showId: string, season: number, episode: number): Promise<string> {
+export async function getEpisodeDetail(showId: string, season: number, episode: number): Promise<import('./apiTypes').EpisodeDetail> {
 	try {
 		const [, rawId] = showId.includes(':') ? showId.split(':', 2) : ['tv', showId]
 		const res = await fetch(`${API_BASE}/search/tv/${encodeURIComponent(rawId)}/season/${season}/episode/${episode}`)
-		if(!res.ok) return ''
-		const data = await res.json() as { overview?: string }
-		return data.overview ?? 'No description found.'
+		if(!res.ok) return { overview: '' }
+		const data = await res.json() as {
+			overview?: string
+			voteAverage?: number
+			voteCount?: number
+			runtime?: number
+			stillPath?: string
+		}
+		return {
+			overview: data.overview ?? '',
+			voteAverage: data.voteAverage,
+			voteCount: data.voteCount,
+			runtime: data.runtime,
+			stillPath: data.stillPath,
+		}
 	} catch(err) {
-		return `FETCH ERROR: ${String(err)}`
+		return { overview: `FETCH ERROR: ${String(err)}` }
 	}
 }
 
@@ -240,6 +279,16 @@ export async function saveAppSettings(settings: Settings): Promise<Settings> {
 	// Settings are currently client-only; persist to localStorage for now.
 	localStorage.setItem('settings', JSON.stringify(settings))
 	return Promise.resolve(settings)
+}
+
+export async function getRecentEpisodes(days: number): Promise<import('./apiTypes').RecentEpisodeItem[]> {
+	try {
+		const res = await fetchWithAuth(`/library/tv/recent?days=${days}`)
+		if(!res.ok) return []
+		return res.json()
+	} catch {
+		return []
+	}
 }
 
 export async function getLibrary<T>(mediaType: string, status?: string): Promise<LibraryResponse<T>> {

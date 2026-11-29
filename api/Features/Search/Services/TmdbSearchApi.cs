@@ -161,8 +161,10 @@ public sealed class TmdbApi(HttpClient httpClient, IConfiguration configuration,
     public async Task<SearchDetailResponse?> GetDetailsAsync(string mediaType, string showId, CancellationToken cancellationToken = default)
     {
         var parsedShowId = TmdbShowIdExtractor.Extract(showId);
-        var endpoint = string.Equals(mediaType, "movie", StringComparison.OrdinalIgnoreCase) ? $"movie/{parsedShowId}" : $"tv/{parsedShowId}";
-        var url = $"{endpoint}?language=en-US";
+        var isMovie = string.Equals(mediaType, "movie", StringComparison.OrdinalIgnoreCase);
+        var endpoint = isMovie ? $"movie/{parsedShowId}" : $"tv/{parsedShowId}";
+        var appendParam = isMovie ? "credits,release_dates" : "credits,content_ratings";
+        var url = $"{endpoint}?language=en-US&append_to_response={appendParam}";
 
         try
         {
@@ -182,6 +184,38 @@ public sealed class TmdbApi(HttpClient httpClient, IConfiguration configuration,
                 logger.LogInformation("TMDB could not find: {mediaType} {showId}", mediaType, showId);
                 return null;
             }
+
+            string? contentRating = null;
+            if (isMovie && response.ReleaseDates?.Results is { Count: > 0 } rdResults)
+            {
+                var usRelease = rdResults.FirstOrDefault(r => string.Equals(r.Iso3166_1, "US", StringComparison.OrdinalIgnoreCase));
+                contentRating = usRelease?.ReleaseDates.Select(d => d.Certification).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c))
+                    ?? rdResults.SelectMany(r => r.ReleaseDates).Select(d => d.Certification).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
+            }
+            else if (!isMovie && response.ContentRatings?.Results is { Count: > 0 } crResults)
+            {
+                var usRating = crResults.FirstOrDefault(r => string.Equals(r.Iso3166_1, "US", StringComparison.OrdinalIgnoreCase));
+                contentRating = usRating?.Rating ?? crResults.Select(r => r.Rating).FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
+            }
+
+            var cast = (response.Credits?.Cast ?? [])
+                .OrderBy(c => c.Order)
+                .Take(20)
+                .Select(c => new CastMember(
+                    c.Id,
+                    c.Name,
+                    string.IsNullOrWhiteSpace(c.Character) ? null : c.Character,
+                    string.IsNullOrWhiteSpace(c.ProfilePath) ? null : $"https://image.tmdb.org/t/p/w185{c.ProfilePath}",
+                    c.Order
+                ))
+                .ToList();
+
+            var directors = (response.Credits?.Crew ?? [])
+                .Where(c => string.Equals(c.Job, "Director", StringComparison.OrdinalIgnoreCase))
+                .Select(c => c.Name)
+                .Where(n => !string.IsNullOrWhiteSpace(n))
+                .Distinct()
+                .ToList();
 
             return new SearchDetailResponse
             {
@@ -206,6 +240,9 @@ public sealed class TmdbApi(HttpClient httpClient, IConfiguration configuration,
                     .Select(g => g.Name)
                     .Where(g => !string.IsNullOrWhiteSpace(g))
                     .ToArray(),
+                ContentRating = contentRating,
+                Cast = cast,
+                Directors = directors,
             };
         }
         catch (Exception)

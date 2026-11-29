@@ -7,6 +7,14 @@ export type Episode = {
     watched: boolean;
 }
 
+export type EpisodeDetail = {
+    overview: string;
+    voteAverage?: number;
+    voteCount?: number;
+    runtime?: number;
+    stillPath?: string;
+}
+
 export type Season = {
     season: number
     episodes: Episode[]
@@ -18,6 +26,14 @@ export type TvEpisodeItem = {
     title: string
     releaseDate: string
     watched: boolean
+}
+
+export type CastMember = {
+    id: number
+    name: string
+    character?: string
+    profileUrl?: string
+    order: number
 }
 
 export type TvShow = {
@@ -37,6 +53,10 @@ export type TvShow = {
     voteCount?: number
     runtime?: number
     genres?: string[]
+    contentRating?: string
+    cast?: CastMember[]
+    directors?: string[]
+    isUpcomingMuted?: boolean
 }
 
 export type SearchResults = {
@@ -58,6 +78,7 @@ export type LibraryTvShow = {
     updatedAt: string
     lastSyncedAt?: string
     syncError?: string
+    isUpcomingMuted?: boolean
     episodes: TvEpisodeItem[]
 }
 
@@ -150,4 +171,14 @@ export type ServerLogEntry = {
     category: string
     message: string
     exception?: string | null
+}
+
+export type RecentEpisodeItem = {
+    showId: string
+    showTitle: string
+    posterUrl?: string
+    season: number
+    episode: number
+    episodeTitle: string
+    airDate: string
 }

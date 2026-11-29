@@ -87,6 +87,10 @@ export default function useShow(id?: string) {
           show.voteAverage = tmdbDetails.voteAverage
           show.voteCount = tmdbDetails.voteCount
           show.runtime = tmdbDetails.runtime
+          show.genres = tmdbDetails.genres
+          show.contentRating = tmdbDetails.contentRating
+          show.cast = tmdbDetails.cast
+          show.directors = tmdbDetails.directors
         }
         return show
       }

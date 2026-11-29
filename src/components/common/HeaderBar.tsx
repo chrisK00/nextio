@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAppContext } from '../../state/AppContext'
 import appStyles from '../../App.module.css'
 import styles from './HeaderBar.module.css'
-import { CiSearch, CiSettings, CiVideoOn } from "react-icons/ci";
+import { CiSearch, CiSettings, CiVideoOn, CiViewList } from "react-icons/ci";
 
 
 export default function HeaderBar() {
@@ -23,19 +23,20 @@ export default function HeaderBar() {
 			)}
 			<div className={styles.headerActions}>
 				<button className={appStyles.secondaryButton} onClick={() => navigateTo('/search')} type="button">
-					<CiSearch style={{ marginRight: '0.2rem' }} />
-					Search
+					<CiSearch aria-hidden="true" />
+					<span>Search</span>
 				</button>
 				<button className={appStyles.secondaryButton} onClick={() => navigateTo('/movies')} type="button">
-					<CiVideoOn style={{ marginRight: '0.2rem' }} />
-					Movies
+					<CiVideoOn aria-hidden="true" />
+					<span>Movies</span>
 				</button>
 				<button className={appStyles.secondaryButton} onClick={() => navigateTo('/lists')} type="button">
-					Lists
+					<CiViewList aria-hidden="true" />
+					<span>Lists</span>
 				</button>
 				<button className={appStyles.secondaryButton} onClick={() => navigateTo('/settings')} type="button">
-					<CiSettings style={{ marginRight: '0.2rem' }} />
-					Settings
+					<CiSettings aria-hidden="true" />
+					<span>Settings</span>
 				</button>
 
 			</div>

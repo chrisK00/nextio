@@ -224,6 +224,10 @@ export default function MoviesPage() {
                 show={movie}
                 compact
                 onClick={() => openMovie(movie.id)}
+                watchedAction={{
+                  label: movie.status === 'Watched' ? 'Mark unwatched' : 'Mark watched',
+                  onClick: () => toggleWatched(movie),
+                }}
                 action={
                   <div className={styles.showCardMeta}>
                     <button

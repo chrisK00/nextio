@@ -17,6 +17,23 @@
 	gap: 14px;
 }
 
+.accountRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-top: 6px;
+}
+
+.accountLogoutButton {
+	min-height: 36px;
+	height: 36px;
+	padding: 0 14px;
+	font-size: 0.88rem;
+	gap: 6px;
+	flex-shrink: 0;
+}
+
 .diagnosticsUnlock, .logsHeader {
 	display: flex;
 	gap: 10px;

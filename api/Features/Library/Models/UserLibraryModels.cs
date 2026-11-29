@@ -26,6 +26,8 @@ public sealed record MovieItem(
 
 public sealed record UpdateMovieWatchStatusRequest(bool Watched);
 
+public sealed record SetUpcomingMutedRequest(bool Muted);
+
 public sealed record TvEpisodeItem(
     int Season,
     int Episode,
@@ -48,7 +50,8 @@ public sealed record TvShowItem(
     DateTime? LastSyncedAt,
     string? SyncError,
     IReadOnlyList<TvEpisodeItem> Episodes,
-    string MediaType = "tv");
+    string MediaType = "tv",
+    bool IsUpcomingMuted = false);
 
 public sealed record LibraryResponse<T>(
     IReadOnlyList<T> Items,
@@ -104,3 +107,12 @@ public sealed record UserListDto(
 public sealed record CreateListRequest(string Name, string? Description, string MediaType);
 public sealed record UpdateListRequest(string Name, string? Description);
 public sealed record AddListItemRequest(string ItemId, string Title, string? PosterUrl, string? ReleaseDate);
+
+public sealed record RecentEpisodeItem(
+    string ShowId,
+    string ShowTitle,
+    string? PosterUrl,
+    int Season,
+    int Episode,
+    string EpisodeTitle,
+    DateOnly AirDate);

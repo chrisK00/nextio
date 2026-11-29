@@ -31,6 +31,22 @@
 	justify-content: center;
 	display: inline-flex;
 	align-items: center;
+	gap: 6px;
+	line-height: 1;
+}
+
+.headerActions button svg {
+	flex-shrink: 0;
+	display: inline-block;
+	vertical-align: middle;
+	font-size: 1.25em;
+	margin: 0;
+}
+
+.headerActions button span {
+	display: inline-flex;
+	align-items: center;
+	line-height: 1;
 }
 
 @media (max-width: 600px) {

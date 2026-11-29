@@ -41,6 +41,6 @@ public sealed class SearchController(TmdbApi tmdbSearchService) : ControllerBase
     public async Task<IActionResult> EpisodeDetail(string id, int season, int episode, CancellationToken cancellationToken)
     {
         var ep = await _tmdbSearchService.GetEpisodeAsync(id, season, episode, cancellationToken);
-        return ep is null ? NotFound() : Ok(new { ep.Name, ep.Overview, ep.AirDate, ep.EpisodeNumber, Season = season });
+        return ep is null ? NotFound() : Ok(new { ep.Name, ep.Overview, ep.AirDate, ep.EpisodeNumber, Season = season, ep.VoteAverage, ep.VoteCount, ep.Runtime, ep.StillPath });
     }
 }

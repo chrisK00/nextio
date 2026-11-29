@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type TouchEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { FiEdit2, FiTrash2 } from 'react-icons/fi'
+import { FiEdit2, FiLink, FiTrash2 } from 'react-icons/fi'
 import appStyles from '../../App.module.css'
 import styles from './ListsPage.module.css'
 import { createUserList, deleteUserList, getUserLists, updateUserList } from '../../services/api'
@@ -13,7 +14,7 @@ export default function ListsPage() {
   const [listMediaType, setListMediaType] = useState<'movie' | 'tv'>('movie')
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [mediaType, setMediaType] = useState<'tv' | 'movie'>('movie')
+  const [mediaType, setMediaType] = useState<'tv' | 'movie'>(listMediaType)
   const [isCreateExpanded, setIsCreateExpanded] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -24,6 +25,13 @@ export default function ListsPage() {
   const [editDescription, setEditDescription] = useState('')
   const [editError, setEditError] = useState('')
   const [isSavingEdit, setIsSavingEdit] = useState(false)
+
+  const [sheetList, setSheetList] = useState<UserList | null>(null)
+  const [linkCopied, setLinkCopied] = useState(false)
+
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const didLongPress = useRef(false)
+  const touchOrigin = useRef<{ x: number; y: number } | null>(null)
 
   const refresh = useCallback(async (mediaType: 'movie' | 'tv' = listMediaType) => {
     setLists(await getUserLists(mediaType))
@@ -51,6 +59,7 @@ export default function ListsPage() {
     setLoading(true)
     setError('')
     setListMediaType(nextMediaType)
+    setMediaType(nextMediaType)
   }
 
   async function handleCreate(event: FormEvent) {
@@ -107,32 +116,70 @@ export default function ListsPage() {
     setLists((current) => current.filter((list) => list.id !== id))
   }
 
+  function startLongPress(list: UserList, clientX?: number, clientY?: number) {
+    didLongPress.current = false
+    touchOrigin.current = clientX != null && clientY != null ? { x: clientX, y: clientY } : null
+    longPressTimer.current = setTimeout(() => {
+      didLongPress.current = true
+      setSheetList(list)
+      if(navigator.vibrate) {
+        navigator.vibrate(20)
+      }
+    }, 500)
+  }
+
+  function cancelLongPress() {
+    if(longPressTimer.current) {
+      clearTimeout(longPressTimer.current)
+      longPressTimer.current = null
+    }
+    touchOrigin.current = null
+  }
+
+  function onTouchMove(e: TouchEvent) {
+    const origin = touchOrigin.current
+    const touch = e.touches[0]
+    if(!origin || !touch) return
+    if(Math.abs(touch.clientX - origin.x) > 10 || Math.abs(touch.clientY - origin.y) > 10) {
+      cancelLongPress()
+    }
+  }
+
+  async function handleCopyLink(list: UserList) {
+    const url = `${window.location.origin}/lists/${list.id}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setLinkCopied(true)
+      window.setTimeout(() => setLinkCopied(false), 1500)
+    } catch {
+      // Clipboard unavailable
+    }
+  }
+
   return (
     <main className={appStyles.mainPanel}>
       <section className={styles.page}>
-        <button
-          className={styles.createToggle}
-          type="button"
-          aria-expanded={isCreateExpanded}
-          onClick={() => setIsCreateExpanded((expanded) => !expanded)}
-        >
-          {isCreateExpanded ? 'Cancel' : 'New list'}
-        </button>
         {isCreateExpanded && (
           <form onSubmit={handleCreate} className={styles.form}>
             <input className={styles.input} value={name} onChange={(e) => setName(e.target.value)} placeholder="List name" required />
             <input className={styles.input} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (optional)" />
-            <select className={styles.input} value={mediaType} onChange={(e) => setMediaType(e.target.value as 'tv' | 'movie')}>
-              <option value="tv">TV shows</option>
-              <option value="movie">Movies</option>
-            </select>
             <button className={styles.createButton} type="submit">Create list</button>
             {error && <span>{error}</span>}
           </form>
         )}
         <div className={styles.mediaFilters} role="tablist" aria-label="List type">
-          <FilterButton label="Movies" active={listMediaType === 'movie'} onClick={() => changeListMediaType('movie')} />
-          <FilterButton label="TV shows" active={listMediaType === 'tv'} onClick={() => changeListMediaType('tv')} />
+          <div className={styles.mediaFilterTabs}>
+            <FilterButton label="Movies" active={listMediaType === 'movie'} onClick={() => changeListMediaType('movie')} />
+            <FilterButton label="TV shows" active={listMediaType === 'tv'} onClick={() => changeListMediaType('tv')} />
+          </div>
+          <button
+            className={styles.newListBtn}
+            type="button"
+            aria-expanded={isCreateExpanded}
+            onClick={() => setIsCreateExpanded((expanded) => !expanded)}
+          >
+            {isCreateExpanded ? '✕' : '+ New'}
+          </button>
         </div>
         {loading ? <div className={styles.emptyState} role="status">Loading lists...</div> : error ? (
           <div className={styles.emptyState} role="alert">
@@ -145,7 +192,28 @@ export default function ListsPage() {
               <div
                 key={list.id}
                 className={styles.listCard}
-                onClick={editingId === list.id ? undefined : () => navigate(`/lists/${list.id}`)}
+                onClick={editingId === list.id ? undefined : () => {
+                  if(didLongPress.current) {
+                    didLongPress.current = false
+                    return
+                  }
+                  navigate(`/lists/${list.id}`)
+                }}
+                onMouseDown={(e) => {
+                  if(editingId === list.id) return
+                  startLongPress(list, e.clientX, e.clientY)
+                }}
+                onMouseUp={cancelLongPress}
+                onMouseLeave={cancelLongPress}
+                onTouchStart={(e) => {
+                  if(editingId === list.id) return
+                  const touch = e.touches[0]
+                  startLongPress(list, touch?.clientX, touch?.clientY)
+                }}
+                onTouchMove={onTouchMove}
+                onTouchEnd={cancelLongPress}
+                onTouchCancel={cancelLongPress}
+                onContextMenu={(e) => e.preventDefault()}
                 style={editingId === list.id ? { cursor: 'default' } : undefined}
               >
                 {editingId === list.id ? (
@@ -192,10 +260,24 @@ export default function ListsPage() {
                   </form>
                 ) : (
                   <>
+                    <div className={styles.posterStack}>
+                      {list.items.slice(0, 3).map((item, i) => (
+                        item.posterUrl
+                          ? <img key={item.id} src={item.posterUrl} alt="" className={styles.stackImg} style={{ '--i': i } as React.CSSProperties} />
+                          : <div key={item.id} className={styles.stackPlaceholder} style={{ '--i': i } as React.CSSProperties} />
+                      ))}
+                      {list.items.length === 0 && (
+                        <>
+                          <div className={styles.stackPlaceholder} style={{ '--i': 0 } as React.CSSProperties} />
+                          <div className={styles.stackPlaceholder} style={{ '--i': 1 } as React.CSSProperties} />
+                          <div className={styles.stackPlaceholder} style={{ '--i': 2 } as React.CSSProperties} />
+                        </>
+                      )}
+                    </div>
                     <div className={styles.listCardContent}>
                       <strong className={styles.listName}>{list.name}</strong>
                       <div className={styles.listMeta}>
-                        {list.mediaType === 'movie' ? 'Movies' : 'TV shows'} · {list.items.length} items
+                        {list.items.length} items
                       </div>
                       {list.description && <div className={styles.description}>{list.description}</div>}
                     </div>
@@ -230,6 +312,65 @@ export default function ListsPage() {
           </div>
         )}
       </section>
+      {sheetList && createPortal(
+        <>
+          <div
+            className={appStyles.modalOverlay}
+            style={{ alignItems: 'flex-end', padding: 0 }}
+            onClick={() => { setSheetList(null); setLinkCopied(false) }}
+          />
+          <div className={appStyles.ytActionSheet} role="dialog" aria-label={`Actions for ${sheetList.name}`}>
+            <div className={appStyles.ytActionSheetHandle} />
+            <div className={appStyles.ytActionSheetTitleRow}>
+              <span className={appStyles.ytActionSheetTitle}>{sheetList.name}</span>
+            </div>
+            <button
+              className={appStyles.ytActionSheetItem}
+              type="button"
+              onClick={() => { void handleCopyLink(sheetList) }}
+            >
+              <FiLink size={18} aria-hidden />
+              {linkCopied ? 'Copied!' : 'Copy link'}
+            </button>
+            <button
+              className={appStyles.ytActionSheetItem}
+              type="button"
+              onClick={() => {
+                const list = sheetList
+                setSheetList(null)
+                setLinkCopied(false)
+                startEditing(list)
+              }}
+            >
+              <FiEdit2 size={18} aria-hidden />
+              Edit
+            </button>
+            <button
+              className={appStyles.ytActionSheetItem}
+              type="button"
+              style={{ color: '#ef4444' }}
+              onClick={() => {
+                const list = sheetList
+                setSheetList(null)
+                setLinkCopied(false)
+                void handleDelete(list.id)
+              }}
+            >
+              <FiTrash2 size={18} aria-hidden />
+              Delete
+            </button>
+            <button
+              className={appStyles.ytActionSheetItem}
+              type="button"
+              onClick={() => { setSheetList(null); setLinkCopied(false) }}
+              style={{ color: 'var(--text)', opacity: 0.6 }}
+            >
+              Cancel
+            </button>
+          </div>
+        </>,
+        document.body,
+      )}
     </main>
   )
 }

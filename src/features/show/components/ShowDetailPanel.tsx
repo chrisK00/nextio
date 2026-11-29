@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import type { TvShow, UserList } from "../../../services/apiTypes"
+import type { TvShow } from "../../../services/apiTypes"
 import styles from '../../../App.module.css'
-import { FiArrowLeft } from 'react-icons/fi'
+import { FiArrowLeft, FiExternalLink, FiShare2 } from 'react-icons/fi'
 import ShowSeasons from './ShowSeasons'
+import AddToListModal from './AddToListModal'
 import * as api from '../../../services/api'
 
 type ShowDetailPanelProps = {
@@ -17,6 +18,176 @@ type ShowDetailPanelProps = {
 	onRefetch?: () => Promise<TvShow | null>
 }
 
+function buildYouTubeSearchUrl(title: string, mediaType: string, seasonNum?: number): string {
+	const base = `${title} ${mediaType === 'movie' ? 'movie' : 'tv show'}`
+	const query = seasonNum != null ? `${base} season ${seasonNum} recap` : `${base} official trailer`
+	return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+}
+
+function buildYouTubeAppUrl(title: string, mediaType: string, seasonNum?: number): string {
+	const base = `${title} ${mediaType === 'movie' ? 'movie' : 'tv show'}`
+	const query = seasonNum != null ? `${base} season ${seasonNum} recap` : `${base} official trailer`
+	return `vnd.youtube://results?search_query=${encodeURIComponent(query)}`
+}
+
+function formatCompactCount(value: number): string {
+	if(value >= 1000000) return `${(value / 1000000).toFixed(1).replace('.0', '')}m`
+	if(value >= 1000) return `${(value / 1000).toFixed(1).replace('.0', '')}k`
+	return `${value}`
+}
+
+function formatHumanDate(dateStr: string): string {
+	try {
+		const date = new Date(dateStr)
+		return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+	} catch {
+		return dateStr
+	}
+}
+
+function getInitials(name: string): string {
+	return name
+		.split(' ')
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((w) => w[0].toUpperCase())
+		.join('')
+}
+
+function YtButton({ show }: { show: TvShow }) {
+	const [optionsOpen, setOptionsOpen] = useState(false)
+	const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+	const didLongPress = useRef(false)
+
+	const startLongPress = () => {
+		didLongPress.current = false
+		longPressTimer.current = setTimeout(() => {
+			didLongPress.current = true
+			setOptionsOpen(true)
+		}, 500)
+	}
+
+	const cancelLongPress = () => {
+		if(longPressTimer.current) clearTimeout(longPressTimer.current)
+	}
+
+	const handleTap = () => {
+		if(didLongPress.current) return
+		window.location.href = buildYouTubeAppUrl(show.title, show.mediaType ?? 'tv')
+	}
+
+	const showUrl = `${window.location.origin}/show/${encodeURIComponent(show.id)}`
+
+	async function handleShare() {
+		try {
+			if(navigator.share) {
+				await navigator.share({ title: show.title, text: show.title, url: showUrl })
+			} else {
+				await navigator.clipboard.writeText(showUrl)
+			}
+		} catch {
+			// User cancelled
+		}
+		setOptionsOpen(false)
+	}
+
+	// Last fully-watched season — that's the one worth recapping
+	const recapSeason = show.seasons
+		? [...show.seasons].reverse().find((s) => s.episodes.length > 0 && s.episodes.every((ep) => ep.watched))?.season
+		: undefined
+
+	return (
+		<>
+			<button
+				className={styles.secondaryButton}
+				type="button"
+				title="Watch trailer — hold for more options"
+				onMouseDown={startLongPress}
+				onMouseUp={cancelLongPress}
+				onMouseLeave={cancelLongPress}
+				onTouchStart={startLongPress}
+				onTouchEnd={cancelLongPress}
+				onTouchCancel={cancelLongPress}
+				onClick={handleTap}
+				style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+			>
+				▶ YT
+			</button>
+
+			{optionsOpen && (
+				<>
+					<div
+						className={styles.modalOverlay}
+						style={{ alignItems: 'flex-end', padding: 0 }}
+						onClick={() => setOptionsOpen(false)}
+					/>
+					<div className={styles.ytActionSheet}>
+						<div className={styles.ytActionSheetHandle} />
+						<div className={styles.ytActionSheetTitleRow}>
+							<span className={styles.ytActionSheetTitle}>{show.title}</span>
+							<button
+								className={styles.ytActionSheetIconBtn}
+								type="button"
+								title="Share"
+								aria-label="Share"
+								onClick={() => { void handleShare() }}
+							>
+								<FiShare2 size={16} aria-hidden />
+							</button>
+							<a
+								className={styles.ytActionSheetIconBtn}
+								href={showUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								title="Open in new tab"
+								aria-label="Open in new tab"
+								onClick={() => setOptionsOpen(false)}
+							>
+								<FiExternalLink size={16} aria-hidden />
+							</a>
+						</div>
+						<a
+							className={styles.ytActionSheetItem}
+							href={buildYouTubeSearchUrl(show.title, show.mediaType ?? 'tv')}
+							target="_blank"
+							rel="noopener noreferrer"
+							onClick={() => setOptionsOpen(false)}
+						>
+							🌐 Open trailer in browser
+						</a>
+						<a
+							className={styles.ytActionSheetItem}
+							href={buildYouTubeAppUrl(show.title, show.mediaType ?? 'tv')}
+							onClick={() => setOptionsOpen(false)}
+						>
+							▶ Open trailer in YouTube app
+						</a>
+						{show.mediaType !== 'movie' && recapSeason != null && (
+							<a
+								className={styles.ytActionSheetItem}
+								href={buildYouTubeSearchUrl(show.title, show.mediaType ?? 'tv', recapSeason)}
+								target="_blank"
+								rel="noopener noreferrer"
+								onClick={() => setOptionsOpen(false)}
+							>
+								🎬 Season {recapSeason} recap
+							</a>
+						)}
+						<button
+							className={styles.ytActionSheetItem}
+							type="button"
+							onClick={() => setOptionsOpen(false)}
+							style={{ color: 'var(--text)', opacity: 0.6 }}
+						>
+							Cancel
+						</button>
+					</div>
+				</>
+			)}
+		</>
+	)
+}
+
 export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpisode, onFollowToggle, onToggleMovieWatched, isMovieWatched = false, isTracked, onRefetch }: ShowDetailPanelProps) {
 	const [localShow, setLocalShow] = useState<TvShow | null>(show)
 	const displayShow = localShow ?? show
@@ -26,9 +197,8 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 	const [showStickyHeader, setShowStickyHeader] = useState(false);
 	const [titleCopied, setTitleCopied] = useState(false);
 	const [showListModal, setShowListModal] = useState(false);
-	const [availableLists, setAvailableLists] = useState<UserList[]>([]);
-	const [listMsg, setListMsg] = useState<string | null>(null);
-	const [newListName, setNewListName] = useState('');
+	const [listMembershipCount, setListMembershipCount] = useState(0);
+	const [showAllCast, setShowAllCast] = useState(true);
 	const seasonsRef = useRef<HTMLDivElement>(null);
 	const description = show?.description || '';
 
@@ -36,7 +206,26 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 		.toDateString()
 		: null;
 
+	const releaseYear = (show?.releaseDate || displayShow?.releaseDate) ? new Date((show?.releaseDate || displayShow?.releaseDate)!).getFullYear() : null;
+
 	const isMovie = displayShow?.mediaType === 'movie';
+
+	useEffect(() => {
+		if(!displayShow?.id) {
+			setListMembershipCount(0)
+			return
+		}
+		let cancelled = false
+		const mediaType = displayShow.mediaType === 'movie' ? 'movie' : 'tv'
+		const itemId = displayShow.id
+		void api.getUserLists(mediaType).then((lists) => {
+			if(cancelled) return
+			setListMembershipCount(lists.filter((list) => list.items.some((item) => item.itemId === itemId)).length)
+		}).catch(() => {
+			if(!cancelled) setListMembershipCount(0)
+		})
+		return () => { cancelled = true }
+	}, [displayShow?.id, displayShow?.mediaType])
 
 	useEffect(() => {
 		const handleScroll = () => {
@@ -131,10 +320,9 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 	if(isLoading && !displayShow) {
 		return (
 			<main className={styles.detailPanel}>
-				<div className={styles.detailHeader}>
-					<button className={styles.secondaryButton} onClick={onBack} type="button">
+				<div className={styles.detailHeaderActions}>
+					<button className={styles.detailBackBtn} onClick={onBack} type="button" aria-label="Back" title="Back">
 						<FiArrowLeft size={16} aria-hidden="true" />
-						<span>Back</span>
 					</button>
 				</div>
 				<div className={styles.emptyState}>Loading show details...</div>
@@ -145,10 +333,9 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 	if(!displayShow && !isLoading) {
 		return (
 			<main className={styles.detailPanel}>
-				<div className={styles.detailHeader}>
-					<button className={styles.secondaryButton} onClick={onBack} type="button">
+				<div className={styles.detailHeaderActions}>
+					<button className={styles.detailBackBtn} onClick={onBack} type="button" aria-label="Back" title="Back">
 						<FiArrowLeft size={16} aria-hidden="true" />
-						<span>Back</span>
 					</button>
 				</div>
 			</main>
@@ -159,7 +346,14 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 		<main className={styles.detailPanel}>
 			{showStickyHeader && (
 				<div className={styles.stickyDetailHeader} onClick={scrollToTop} role="button" tabIndex={0}>
-					<button className={styles.secondaryButton} onClick={(e) => { e.stopPropagation(); onBack(); }} type="button" style={{ padding: '6px 12px', minHeight: '32px' }}>
+					<button
+						className={styles.secondaryButton}
+						onClick={(e) => { e.stopPropagation(); onBack(); }}
+						type="button"
+						style={{ padding: '6px 12px', minHeight: '32px' }}
+						aria-label="Back"
+						title="Back"
+					>
 						<FiArrowLeft size={14} aria-hidden="true" />
 						<span>Back</span>
 					</button>
@@ -169,23 +363,13 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 			)}
 			{isLoading && <div className={styles.loadingBar} />}
 			<div className={styles.detailHeader}>
-				<div className={styles.detailHeaderActions}>
-					<button className={styles.secondaryButton} onClick={onBack} type="button">
-						<FiArrowLeft size={16} aria-hidden="true" />
-						<span>Back</span>
-					</button>
-					<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+				<div className={`${styles.detailHeaderActions} ${isMovie ? styles.detailHeaderActionsMovie : ''}`}>
+					<div className={styles.detailHeaderActionsLeft}>
+						<button className={styles.detailBackBtn} onClick={onBack} type="button" aria-label="Back" title="Back">
+							<FiArrowLeft size={16} aria-hidden="true" />
+						</button>
 						{show?.title && (
-							<a
-								href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${show.title} ${show.mediaType === 'movie' ? 'movie' : 'tv show'} official trailer`)}`}
-								target="_blank"
-								rel="noopener noreferrer"
-								className={styles.secondaryButton}
-								style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}
-								title="Watch trailer on YouTube"
-							>
-								▶ YT
-							</a>
+							<YtButton show={show} />
 						)}
 						{show?.title && (
 							<a
@@ -193,12 +377,28 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 								target="_blank"
 								rel="noopener noreferrer"
 								className={styles.secondaryButton}
-								style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', textDecoration: 'none' }}
+								style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
 								title="Find ratings on Rotten Tomatoes"
 							>
 								🍅 RT
 							</a>
 						)}
+						<button
+							className={`${styles.secondaryButton} ${styles.listsButton}`}
+							onClick={() => setShowListModal(true)}
+							type="button"
+							title={listMembershipCount > 0 ? `In ${listMembershipCount} list${listMembershipCount === 1 ? '' : 's'}` : 'Add to lists'}
+						>
+							Lists
+							{listMembershipCount > 0 && (
+								<span className={styles.listBadgeCorner} aria-label={`In ${listMembershipCount} lists`}>
+									{listMembershipCount}
+								</span>
+							)}
+						</button>
+					</div>
+
+					<div className={styles.detailHeaderActionsRight}>
 						{displayShow?.mediaType === 'movie' && isTracked && onToggleMovieWatched && (
 							<button
 								className={styles.secondaryButton}
@@ -209,153 +409,24 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 							</button>
 						)}
 						<button
-							className={styles.secondaryButton}
-							onClick={async () => {
-								if(!displayShow) return
-								const mediaType = displayShow.mediaType === 'movie' ? 'movie' : 'tv'
-								const lists = await api.getUserLists(mediaType)
-								setAvailableLists(lists)
-								setShowListModal(true)
-								setListMsg(null)
-							}}
-							type="button"
-						>
-							Lists
-						</button>
-						<button
-							className={styles.secondaryButton}
+							className={isTracked ? styles.secondaryButton : styles.primaryButton}
 							onClick={() => show && onFollowToggle(show, isTracked)}
 							type="button"
 						>
 							{isTracked ? 'Unfollow' : 'Follow'}
+							{isTracked && show?.isUpcomingMuted && (
+								<span title="Upcoming episodes are muted — this show won't appear on the Upcoming page" style={{ marginLeft: '4px', fontSize: '0.75em', opacity: 0.7 }}>🔇</span>
+							)}
 						</button>
 					</div>
 				</div>
 
-				{showListModal && (
-					<div
-						style={{
-							position: 'fixed',
-							top: 0,
-							left: 0,
-							right: 0,
-							bottom: 0,
-							background: 'rgba(0,0,0,0.7)',
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'center',
-							zIndex: 1000,
-							padding: '16px',
-						}}
-						onClick={() => setShowListModal(false)}
-					>
-						<div
-							style={{
-								background: 'var(--card-bg, #1a1a1a)',
-								border: '1px solid var(--border)',
-								borderRadius: '12px',
-								padding: '24px',
-								maxWidth: '420px',
-								width: '100%',
-							}}
-							onClick={(e) => e.stopPropagation()}
-						>
-							<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-								<h3 style={{ margin: 0 }}>Add to Custom List</h3>
-								<button className={styles.secondaryButton} onClick={() => setShowListModal(false)} type="button">✕</button>
-							</div>
-
-							{listMsg && <p style={{ color: 'var(--accent)', fontWeight: 'bold' }}>{listMsg}</p>}
-							<div style={{ display: 'flex', gap: '8px', marginBottom: '14px' }}>
-								<input
-									value={newListName}
-									onChange={(e) => setNewListName(e.target.value)}
-									placeholder="New list name"
-									style={{ flex: 1, minWidth: 0, padding: '9px 12px', borderRadius: '10px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text-h)', font: 'inherit' }}
-								/>
-								<button
-									className={styles.primaryButton}
-									type="button"
-									disabled={!newListName.trim()}
-									onClick={async () => {
-										if(!displayShow || !newListName.trim()) return
-										try {
-											const created = await api.createUserList(newListName.trim(), undefined, displayShow.mediaType === 'movie' ? 'movie' : 'tv')
-											const updated = await api.addListItem(created.id, {
-												itemId: displayShow.id,
-												title: displayShow.title,
-												posterUrl: displayShow.posterUrl,
-												releaseDate: displayShow.releaseDate,
-											})
-											setNewListName('')
-											setAvailableLists((current) => [...current, updated])
-											setListMsg(`Created "${updated.name}" and added ${displayShow.title}`)
-										} catch(error) {
-											setListMsg(error instanceof Error ? error.message : 'Could not create list')
-										}
-									}}
-								>Create</button>
-							</div>
-
-							{availableLists.length === 0 ? (
-								<p style={{ color: 'var(--text-muted)' }}>
-									No {displayShow?.mediaType === 'movie' ? 'movie' : 'TV'} lists found. Create one on the Lists page first!
-								</p>
-							) : (
-								<div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '240px', overflowY: 'auto' }}>
-									{availableLists.map((l) => {
-										const inList = l.items.some((i) => i.itemId === displayShow?.id)
-										return (
-											<div
-												key={l.id}
-												style={{
-													display: 'flex',
-													justifyContent: 'space-between',
-													alignItems: 'center',
-													padding: '10px 14px',
-													borderRadius: '8px',
-													background: 'var(--bg, #222)',
-													border: '1px solid var(--border)',
-												}}
-											>
-												<div>
-													<strong>{l.name}</strong>
-													<div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{l.items.length} items</div>
-												</div>
-												<button
-													className={inList ? styles.secondaryButton : styles.primaryButton}
-													onClick={async () => {
-														if(!displayShow) return
-														try {
-															if(inList) {
-																const updated = await api.removeListItem(l.id, displayShow.id)
-																setListMsg(`Removed from "${l.name}"`)
-																setAvailableLists((current) => current.map((list) => list.id === updated.id ? updated : list))
-															} else {
-																const updated = await api.addListItem(l.id, {
-																	itemId: displayShow.id,
-																	title: displayShow.title,
-																	posterUrl: displayShow.posterUrl,
-																	releaseDate: displayShow.releaseDate,
-																})
-																setListMsg(`Added to "${l.name}"!`)
-																setAvailableLists((current) => current.map((list) => list.id === updated.id ? updated : list))
-															}
-														} catch(error) {
-															setListMsg(error instanceof Error ? error.message : 'Could not update list')
-														}
-													}}
-													type="button"
-												>
-													{inList ? 'Remove' : 'Add'}
-												</button>
-											</div>
-										)
-									})}
-								</div>
-							)}
-						</div>
-					</div>
+				{showListModal && displayShow && (
+					<AddToListModal
+						show={displayShow}
+						onClose={() => setShowListModal(false)}
+						onMembershipChange={setListMembershipCount}
+					/>
 				)}
 				<div className={styles.detailHeaderMain}>
 					{show?.posterUrl && (
@@ -368,50 +439,131 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 						title="Click to copy title"
 						style={{ cursor: 'pointer', userSelect: 'none' }}
 						onClick={() => {
-							if (!show?.title) return
+							if (!show?.title) {
+								return
+							}
 							navigator.clipboard.writeText(show.title).then(() => {
 								setTitleCopied(true)
 								setTimeout(() => setTitleCopied(false), 2000)
 							})
 						}}
 					>
-						{show?.title}{titleCopied && <span style={{ marginLeft: '8px', fontSize: '0.75rem', fontWeight: 'normal', color: 'var(--accent)', verticalAlign: 'middle' }}>✓ copied</span>}
+						{show?.title}{releaseYear && <span className={styles.titleYear}> ({releaseYear})</span>}{titleCopied && <span style={{ marginLeft: '8px', fontSize: '0.75rem', fontWeight: 'normal', color: 'var(--accent)', verticalAlign: 'middle' }}>✓ copied</span>}
 					</h2>
 						<div className={styles.showMeta}>
-							{show?.status && <span>Status: <strong>{show.status}</strong></span>}
-							{show?.releaseDate && <span>({new Date(show.releaseDate).getFullYear()})</span>}
-							{typeof show?.voteAverage === 'number' && show.voteAverage > 0 && (
-								<span title={show.voteCount ? `${show.voteCount.toLocaleString()} TMDb votes` : undefined}>
-									⭐ <strong>{show.voteAverage.toFixed(1)}</strong>/10 {show.voteCount ? <small style={{ opacity: 0.75 }}>({show.voteCount.toLocaleString()})</small> : null}
-								</span>
+							{show?.status && (
+							show.mediaType === 'movie'
+								? !['Released', 'released'].includes(show.status) && <span>{show.status}</span>
+								: <span>{show.status}</span>
+						)}
+							{((typeof show?.voteAverage === 'number' && show.voteAverage > 0) || (typeof show?.runtime === 'number' && show.runtime > 0)) && (
+								<div className={styles.showMetaRow} style={{ flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+									{typeof show?.voteAverage === 'number' && show.voteAverage > 0 && (
+										<span title={show.voteCount ? `${show.voteCount.toLocaleString()} TMDb votes` : undefined}>
+											⭐ <strong>{show.voteAverage.toFixed(1)}</strong>{show.voteCount ? <small style={{ opacity: 0.75 }}> ({formatCompactCount(show.voteCount)})</small> : null}
+										</span>
+									)}
+									{typeof show?.runtime === 'number' && show.runtime > 0 && (
+										<span>⏱️ <strong>{show.runtime >= 60 ? `${Math.floor(show.runtime / 60)}h ${show.runtime % 60}m` : `${show.runtime}m`}</strong></span>
+									)}
+								</div>
 							)}
-							{typeof show?.runtime === 'number' && show.runtime > 0 && (
-								<span>⏱️ <strong>{show.runtime >= 60 ? `${Math.floor(show.runtime / 60)}h ${show.runtime % 60}m` : `${show.runtime}m`}</strong></span>
+							{show?.genres && show.genres.length > 0 && (
+								<div className={styles.showGenres} title={show.genres.join(', ')}>
+									{show.genres.map((genre) => (
+										<span key={genre} className={styles.genreChip}>{genre}</span>
+									))}
+								</div>
 							)}
-							{nextEpisodeDateString && <span>Next Airing: <strong>{nextEpisodeDateString}</strong></span>}
+							{isMovie && show?.releaseDate && (
+								<div className={styles.releaseDateRow}>
+									📅 <strong>{formatHumanDate(show.releaseDate)}</strong>
+								</div>
+							)}
+							{isMovie && show?.contentRating && (
+								<div>
+									<span className={styles.ageRatingBadge} title="Age Rating">
+										{show.contentRating}
+									</span>
+								</div>
+							)}
+							{!isMovie && nextEpisodeDateString && <div className={styles.showMetaNextAir}>Next: <strong>{nextEpisodeDateString}</strong></div>}
 						</div>
-						{show?.nextUserEpisode && (
-							<div className={styles.nextUserEpisodeBanner}>
-								<span className={`${styles.badge} ${styles.badgeNext}`}>Next to watch</span>
-								<span style={{ fontSize: '0.9rem', color: 'var(--text-h)', fontWeight: 600 }}>
-									S{show.nextUserEpisode.season} E{show.nextUserEpisode.episode}
-									{show.nextUserEpisode.title ? ` · ${show.nextUserEpisode.title}` : ''}
-								</span>
-							</div>
+
+						{!isMovie && description && (
+							<p className={styles.showDescription}>
+								{isDescriptionExpanded || description.length <= maxDescriptionLength
+									? description
+									: `${description.slice(0, maxDescriptionLength)}`}
+								{description.length > maxDescriptionLength && (
+									isDescriptionExpanded
+										? <> <button
+											onClick={() => setDescriptionExpanded(false)}
+											style={{ border: 'none', background: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 'bold', padding: 0 }}
+											type="button"
+										>Less</button></>
+										: <button
+											onClick={() => setDescriptionExpanded(true)}
+											style={{ border: 'none', background: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 700, fontSize: '1.2rem', padding: '0 1px' }}
+											type="button"
+										>...</button>
+								)}
+							</p>
 						)}
 					</div>
 				</div>
-			</div>
 
-			<p className={styles.showDescription}>
-				{isMovie || isDescriptionExpanded || description.length <= maxDescriptionLength ? description : `${description.slice(0, maxDescriptionLength)}... `}
-
-				{!isMovie && description.length > maxDescriptionLength && (
-					<button onClick={() => setDescriptionExpanded(!isDescriptionExpanded)} style={{ border: 'none', background: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 'bold' }}>
-						{isDescriptionExpanded ? 'Less' : 'More'}
-					</button>
+				{/* Full-width synopsis for movies only */}
+				{isMovie && description && (
+					<div className={styles.synopsisSection}>
+						<p className={styles.showDescriptionFull}>{description}</p>
+					</div>
 				)}
-			</p>
+
+				{/* Cast list for movies only */}
+				{isMovie && show?.cast && show.cast.length > 0 && (
+					<div className={styles.castSection}>
+						<div className={styles.castList}>
+							{show.cast.slice(0, showAllCast ? 30 : 8).map((member) => (
+								<div key={member.id} className={styles.castListItem}>
+									{member.profileUrl ? (
+										<img src={member.profileUrl} alt={member.name} className={styles.castAvatar} />
+									) : (
+										<div className={styles.castAvatarPlaceholder}>
+											{getInitials(member.name)}
+										</div>
+									)}
+									<div className={styles.castDetails}>
+										<span className={styles.castName} title={member.name}>{member.name}</span>
+										{member.character && (
+											<span className={styles.castCharacter} title={member.character}>{member.character}</span>
+										)}
+									</div>
+								</div>
+							))}
+						</div>
+						{show.cast.length > 8 && (
+							<button
+								type="button"
+								className={styles.castToggleBtn}
+								onClick={() => setShowAllCast(!showAllCast)}
+							>
+								{showAllCast ? 'Show less' : `Show all (${show.cast.length})`}
+							</button>
+						)}
+					</div>
+				)}
+
+				{show?.nextUserEpisode && (
+					<div className={styles.nextUserEpisodeBanner}>
+						<span className={`${styles.badge} ${styles.badgeNext}`}>Next to watch</span>
+						<span style={{ fontSize: '0.9rem', color: 'var(--text-h)', fontWeight: 600 }}>
+							S{show.nextUserEpisode.season} E{show.nextUserEpisode.episode}
+							{show.nextUserEpisode.title ? ` · ${show.nextUserEpisode.title}` : ''}
+						</span>
+					</div>
+				)}
+			</div>
 
 			{!isMovie && displayShow?.seasons && displayShow.seasons.length > 0 && (
 				<div ref={seasonsRef}>

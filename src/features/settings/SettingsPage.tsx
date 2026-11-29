@@ -12,6 +12,50 @@ async function removeSyncFailedShow(showId: string): Promise<void> {
   await api.removeLibraryTvShow(showId)
 }
 
+function MutedShowsSection() {
+  const { tvShows, unmuteShow } = useAppContext()
+  const mutedShows = tvShows.filter((s) => s.isUpcomingMuted)
+  const [expanded, setExpanded] = useState(false)
+
+  if(mutedShows.length === 0) return null
+
+  return (
+    <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
+      <div>
+        <strong>🔇 Muted from Upcoming</strong>
+        <p>Hidden on Upcoming. Still appear in Unwatched and My Shows.</p>
+      </div>
+      <div className={styles.progressStat}>
+        <button
+          className={styles.progressCountButton}
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+        >
+          {mutedShows.length}
+        </button>
+      </div>
+      {expanded && (
+        <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+          {mutedShows.map((show) => (
+            <li key={show.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between' }}>
+              <span style={{ fontWeight: 500 }}>{show.title}</span>
+              <button
+                className={appStyles.secondaryButton}
+                type="button"
+                style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+                onClick={() => void unmuteShow(show.id)}
+              >
+                Unmute
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export default function SettingsPage() {
   const { settings, toggleSetting, updateSetting, tvShows, refresh, username, logout } = useAppContext()
   const navigate = useNavigate()
@@ -226,26 +270,27 @@ export default function SettingsPage() {
         <button className={appStyles.secondaryButton} onClick={() => navigate('/unwatched')} type="button">
           Back to tracker
         </button>
-        <h2>App settings</h2>
       </div>
 
       <div className={styles.settingsGrid}>
         <section className={styles.settingsCard}>
           <div>
             <strong>Account</strong>
-            <p>Signed in as {username}</p>
+            <div className={styles.accountRow}>
+              <p>Signed in as {username}</p>
+              <button
+                className={`${appStyles.secondaryButton} ${styles.accountLogoutButton}`}
+                onClick={() => {
+                  logout()
+                  navigate('/login')
+                }}
+                type="button"
+              >
+                <FiLogOut aria-hidden="true" />
+                Log out
+              </button>
+            </div>
           </div>
-          <button
-            className={appStyles.secondaryButton}
-            onClick={() => {
-              logout()
-              navigate('/login')
-            }}
-            type="button"
-          >
-            <FiLogOut aria-hidden="true" />
-            Log out
-          </button>
         </section>
 
         <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
@@ -330,6 +375,8 @@ export default function SettingsPage() {
             </button>
           </div>
         </section>
+
+        <MutedShowsSection />
 
         <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
           <div>

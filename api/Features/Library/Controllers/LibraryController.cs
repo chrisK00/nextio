@@ -14,6 +14,14 @@ public sealed class LibraryController(ILibraryService libraryService, IConfigura
 {
     private readonly ILibraryService _libraryService = libraryService;
 
+    [HttpGet("tv/recent")]
+    public async Task<IActionResult> GetRecentEpisodes([FromQuery] int days = 7, CancellationToken cancellationToken = default)
+    {
+        var userId = User.GetUserId();
+        var items = await _libraryService.GetRecentEpisodesAsync(userId, days, cancellationToken);
+        return Ok(items);
+    }
+
     [HttpGet("{mediaType}")]
     public async Task<IActionResult> GetLibrary(string mediaType, [FromQuery] string? status, CancellationToken cancellationToken)
     {
@@ -126,6 +134,14 @@ public sealed class LibraryController(ILibraryService libraryService, IConfigura
     {
         var userId = User.GetUserId();
         await _libraryService.ClearProgressAsync(userId, id, cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("tv/{id}/mute")]
+    public async Task<IActionResult> SetUpcomingMuted(string id, [FromBody] SetUpcomingMutedRequest request, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        await _libraryService.SetUpcomingMutedAsync(userId, id, request.Muted, cancellationToken);
         return NoContent();
     }
 

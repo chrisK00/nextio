@@ -19,6 +19,7 @@ public interface ILibraryService
     Task SetEpisodeAsync(Guid userId, string id, UpdateEpisodeRequest request, CancellationToken cancellationToken = default);
     Task SetEpisodesAsync(Guid userId, string id, BulkUpdateEpisodeRequest request, CancellationToken cancellationToken = default);
     Task ClearProgressAsync(Guid userId, string id, CancellationToken cancellationToken = default);
+    Task SetUpcomingMutedAsync(Guid userId, string id, bool muted, CancellationToken cancellationToken = default);
     Task<IReadOnlyList<UserListDto>> GetUserListsAsync(Guid userId, string? mediaType = null, CancellationToken cancellationToken = default);
     Task<UserListDto?> GetUserListAsync(Guid userId, Guid listId, CancellationToken cancellationToken = default);
     Task<UserListDto> CreateUserListAsync(Guid userId, CreateListRequest request, CancellationToken cancellationToken = default);
@@ -26,6 +27,7 @@ public interface ILibraryService
     Task<bool> DeleteUserListAsync(Guid userId, Guid listId, CancellationToken cancellationToken = default);
     Task<UserListDto?> AddItemToUserListAsync(Guid userId, Guid listId, AddListItemRequest request, CancellationToken cancellationToken = default);
     Task<UserListDto?> RemoveItemFromUserListAsync(Guid userId, Guid listId, string itemId, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<RecentEpisodeItem>> GetRecentEpisodesAsync(Guid userId, int days, CancellationToken cancellationToken = default);
 }
 
 public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService syncService, TmdbApi tmdbApi, IMemoryCache cache, ILogger<LibraryService> logger) : ILibraryService
@@ -143,8 +145,8 @@ public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService 
                                 .OrderBy(e => e.Season)
                                 .ThenBy(e => e.Episode)
                                 .Select(e => new TvEpisodeItem(e.Season, e.Episode, e.Title ?? $"Episode {e.Episode}", e.AirDate ?? DateTime.MinValue, e.Watched))
-                                .ToList());
-        });
+                                .ToList(),
+                            IsUpcomingMuted: show.IsUpcomingMuted);        });
 
         var awaitedShows = await Task.WhenAll(tvShows);
         var validShows = awaitedShows.Where(s => s is not null).Select(s => s!).ToList();
@@ -422,6 +424,16 @@ public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService 
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task SetUpcomingMutedAsync(Guid userId, string id, bool muted, CancellationToken cancellationToken = default)
+    {
+        var show = await _db.UserTvShows
+            .FirstOrDefaultAsync(x => x.UserId == userId && x.ShowId == id, cancellationToken);
+        if (show is null) return;
+        show.IsUpcomingMuted = muted;
+        show.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<UserListDto>> GetUserListsAsync(Guid userId, string? mediaType = null, CancellationToken cancellationToken = default)
     {
         var query = _db.UserLists
@@ -572,6 +584,73 @@ public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService 
         }
 
         return MapListToDto(list);
+    }
+
+    public async Task<IReadOnlyList<RecentEpisodeItem>> GetRecentEpisodesAsync(Guid userId, int days, CancellationToken cancellationToken = default)
+    {
+        days = Math.Clamp(days, 1, 28);
+        var since = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-days));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+        var shows = await _db.UserTvShows
+            .AsNoTracking()
+            .Include(x => x.SeasonsMetadata)
+            .Include(x => x.Episodes)
+            .Where(x => x.UserId == userId && x.IsFollowing)
+            .ToListAsync(cancellationToken);
+
+        var tmdbRateLimiter = new SemaphoreSlim(10, 10);
+
+        var tasks = shows.Select(async show =>
+        {
+            // Skip shows the user hasn't started and muted shows
+            if(show.IsUpcomingMuted) return [];
+            var hasProgress = show.Episodes.Any(e => e.Watched);
+            if(!hasProgress) return [];
+            try
+            {
+                // Find the highest season number that has aired episodes
+                var latestSeason = show.SeasonsMetadata
+                    .Where(s => s.SeasonNumber > 0)
+                    .OrderByDescending(s => s.SeasonNumber)
+                    .FirstOrDefault();
+
+                if (latestSeason is null) return [];
+
+                var season = await tmdbApi.GetSeasonInfoAsync(show.ShowId, latestSeason.SeasonNumber, tmdbRateLimiter, cancellationToken);
+                if (season is null) return [];
+
+                return season.Episodes
+                    .Where(ep =>
+                        DateOnly.TryParse(ep.AirDate, out var airDate) &&
+                        airDate >= since &&
+                        airDate < today)
+                    .OrderByDescending(ep => ep.EpisodeNumber)
+                    .Take(1)
+                    .Select(ep => new RecentEpisodeItem(
+                        show.ShowId,
+                        show.Title,
+                        show.PosterUrl,
+                        season.SeasonNumber,
+                        ep.EpisodeNumber,
+                        ep.Name ?? $"Episode {ep.EpisodeNumber}",
+                        DateOnly.Parse(ep.AirDate!)))
+                    .ToList();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed fetching recent episodes for show {ShowId}", show.ShowId);
+                return [];
+            }
+        });
+
+        var results = await Task.WhenAll(tasks);
+
+        return results
+            .SelectMany(x => x)
+            .OrderByDescending(x => x.AirDate)
+            .ThenBy(x => x.ShowTitle)
+            .ToList();
     }
 
     public async Task<UserListDto?> RemoveItemFromUserListAsync(Guid userId, Guid listId, string itemId, CancellationToken cancellationToken = default)

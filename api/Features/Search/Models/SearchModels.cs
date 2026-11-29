@@ -1,5 +1,13 @@
 namespace Features.Search.Models;
 
+public sealed record CastMember(
+    int Id,
+    string Name,
+    string? Character,
+    string? ProfileUrl,
+    int Order
+);
+
 public sealed class SearchDetailResponse
 {
     public int Id { get; init; }
@@ -24,5 +32,8 @@ public sealed class SearchDetailResponse
     public IReadOnlyList<string> Genres { get; init; } = [];
 
     public TmdbSeason[] Seasons { get; init; } = [];
-    public string MediaType { get; set; }
+    public string MediaType { get; set; } = string.Empty;
+    public string? ContentRating { get; init; }
+    public IReadOnlyList<CastMember> Cast { get; init; } = [];
+    public IReadOnlyList<string> Directors { get; init; } = [];
 }

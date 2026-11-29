@@ -1,0 +1,124 @@
+/* ── Range selector (renders inside the toolbar) ── */
+.recentRangeRow {
+	display: flex;
+	gap: 6px;
+}
+
+.recentRangeBtn {
+	all: unset;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 6px 13px;
+	min-height: 40px;
+	border-radius: 999px;
+	border: 1px solid var(--border);
+	background: transparent;
+	color: var(--text-h);
+	font: inherit;
+	font-size: 0.9rem;
+	cursor: pointer;
+	touch-action: manipulation;
+	white-space: nowrap;
+}
+
+.recentRangeBtn:active {
+	opacity: 0.75;
+}
+
+.recentRangeBtnActive {
+	background: var(--accent);
+	border-color: var(--accent);
+	color: white;
+}
+
+/* ── Episode list ── */
+.recentList {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+/* ── Individual episode card ── */
+.recentCard {
+	all: unset;
+	display: flex;
+	align-items: stretch;
+	gap: 10px;
+	width: 100%;
+	box-sizing: border-box;
+	border-radius: 12px;
+	border: 1px solid var(--border);
+	background: var(--code-bg);
+	cursor: pointer;
+	touch-action: manipulation;
+	overflow: hidden;
+	transition: border-color 0.15s ease;
+}
+
+.recentCard:active {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 6%, var(--code-bg));
+}
+
+.recentPoster {
+	width: 54px;
+	flex-shrink: 0;
+	background: var(--border);
+}
+
+.recentPoster img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.recentPosterPlaceholder {
+	width: 100%;
+	height: 100%;
+	min-height: 72px;
+	background: var(--border);
+}
+
+.recentInfo {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	padding: 8px 10px 8px 0;
+	min-width: 0;
+}
+
+.recentTitle {
+	font-size: 0.9rem;
+	color: var(--text-h);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: block;
+}
+
+.recentEp {
+	font-size: 0.82rem;
+	color: var(--text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	display: block;
+}
+
+.recentDate {
+	font-size: 0.78rem;
+	color: var(--text);
+	opacity: 0.65;
+	white-space: nowrap;
+}
+
+.recentCardMeta {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	margin-top: 2px;
+}

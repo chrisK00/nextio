@@ -13,36 +13,38 @@
 
 .mediaFilters {
 	display: flex;
-	justify-content: center;
+	justify-content: space-between;
+	align-items: center;
 	gap: 8px;
 	margin: 0 auto 16px;
 }
 
-.createToggle {
+.mediaFilterTabs {
 	display: flex;
+	gap: 8px;
+}
+
+.newListBtn {
+	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-height: 38px;
-	margin: 0 auto 16px;
-	padding: 8px 20px;
+	height: 32px;
+	padding: 0 12px;
 	border: 1px solid var(--border);
 	border-radius: 999px;
 	background: transparent;
 	color: var(--text-h);
 	font: inherit;
+	font-size: 0.85rem;
 	font-weight: 600;
-	font-size: 0.9rem;
 	cursor: pointer;
 	transition: all 0.15s ease;
+	flex-shrink: 0;
 }
 
-.createToggle:hover {
+.newListBtn:hover {
 	border-color: var(--accent);
 	color: var(--accent);
-}
-
-.createToggle:focus-visible {
-	outline-offset: -1px;
 }
 
 .form {
@@ -94,7 +96,8 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 14px 16px;
+	padding: 4px 12px;
+	min-height: 80px;
 	border: 1px solid var(--border);
 	border-radius: 14px;
 	background: var(--code-bg);
@@ -112,6 +115,32 @@
 .listCardContent {
 	min-width: 0;
 	flex: 1;
+}
+
+.posterStack {
+	flex-shrink: 0;
+	position: relative;
+	width: 72px;
+	height: 76px;
+}
+
+.stackImg,
+.stackPlaceholder {
+	position: absolute;
+	width: 42px;
+	height: 63px;
+	border-radius: 5px;
+	object-fit: cover;
+	border: 1px solid var(--border);
+	box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+	top: 50%;
+	transform: translateY(-50%);
+	left: calc(var(--i) * 16px);
+	z-index: calc(var(--i));
+}
+
+.stackPlaceholder {
+	background: var(--border);
 }
 
 .listName {
@@ -134,8 +163,8 @@
 
 .description {
 	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	line-clamp: 2;
+	-webkit-line-clamp: 1;
+	line-clamp: 1;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 }
@@ -347,8 +376,8 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	width: 30px;
+	height: 30px;
 	border: 0;
 	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.55);
@@ -376,8 +405,8 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 28px;
-	height: 28px;
+	width: 30px;
+	height: 30px;
 	border: 0;
 	border-radius: 50%;
 	background: rgba(0, 0, 0, 0.55);
@@ -442,7 +471,6 @@
 	}
 
 	.listCard {
-		align-items: flex-start;
 	}
 
 	/* Exactly 2 cards per row on mobile */

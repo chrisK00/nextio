@@ -15,6 +15,7 @@ public sealed class UserTvShow
     public DateTime FollowedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public bool IsFollowing { get; set; } = true;
+    public bool IsUpcomingMuted { get; set; } = false;
     public List<UserTvShowEpisode> Episodes { get; set; } = [];
     public UserTvShowNextEpisode? NextEpisodeToAir { get; set; }
     public int NumberOfEpisodes { get; set; }

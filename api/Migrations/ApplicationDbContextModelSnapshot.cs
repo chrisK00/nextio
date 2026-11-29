@@ -140,6 +140,9 @@ namespace nextio.Api.Migrations
                     b.Property<bool>("IsFollowing")
                         .HasColumnType("INTEGER");
 
+                    b.Property<bool>("IsUpcomingMuted")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateTime?>("LastSyncedAt")
                         .HasColumnType("TEXT");
 
