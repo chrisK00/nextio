@@ -12,7 +12,7 @@ export default defineConfig({
 			registerType: 'autoUpdate',
 			injectRegister: 'auto',
 			manifest: false,
-			includeAssets: ['favicon.svg', 'icons.svg', 'manifest.json'],
+			includeAssets: ['favicon.svg', 'icons.svg', 'manifest.json', 'nextio-splash.svg'],
 			workbox: {
 				globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2}'],
 				navigateFallback: 'index.html',

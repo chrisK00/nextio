@@ -124,7 +124,7 @@ export default function ListDetailPage() {
                     aria-label={`Watch trailer for ${item.title} on YouTube`}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <FiPlay size={11} style={{ marginLeft: '1px' }} />
+                    <FiPlay size={13} style={{ marginLeft: '1px' }} />
                   </a>
                   <button
                     className={styles.cardDeleteBtn}
@@ -138,7 +138,7 @@ export default function ListDetailPage() {
                       setDisplayItems((current) => current.filter((displayItem) => displayItem.id !== item.id))
                     }}
                   >
-                    <FiTrash2 size={12} />
+                    <FiTrash2 size={14} />
                   </button>
                 </div>
                 <div className={styles.itemCardBody}>

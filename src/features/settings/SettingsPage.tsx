@@ -8,6 +8,10 @@ import * as api from '../../services/api'
 import type { LibrarySyncResponse, LibrarySyncItem, TvShow, LibraryMovie, ServerLogEntry } from '../../services/apiTypes'
 import { ShowMediaType } from '../../services/apiTypes'
 
+async function removeSyncFailedShow(showId: string): Promise<void> {
+  await api.removeLibraryTvShow(showId)
+}
+
 export default function SettingsPage() {
   const { settings, toggleSetting, updateSetting, tvShows, refresh, username, logout } = useAppContext()
   const navigate = useNavigate()
@@ -21,6 +25,7 @@ export default function SettingsPage() {
   const [diagnosticsError, setDiagnosticsError] = useState<string | null>(null)
   const [logs, setLogs] = useState<ServerLogEntry[]>([])
   const [logsLoading, setLogsLoading] = useState(false)
+  const [removingShowId, setRemovingShowId] = useState<string | null>(null)
 
   useEffect(() => {
     api.getLibraryStats().then(setStats)
@@ -412,8 +417,37 @@ export default function SettingsPage() {
               <p>{`Total: ${syncResult.total}, Succeeded: ${syncResult.succeeded}, Failed: ${syncResult.failed}`}</p>
               <ul>
                 {syncResult.items.map((item: LibrarySyncItem) => (
-                  <li key={`${item.showId}-${item.syncedAt}`}>
-                    <strong>{item.title}</strong> {item.success ? 'synced' : 'failed'}: {item.message}
+                  <li key={`${item.showId}-${item.syncedAt}`} style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '4px' }}>
+                    <span>
+                      <strong>{item.title}</strong> {item.success ? 'synced' : 'failed'}: {item.message}
+                    </span>
+                    {!item.success && (
+                      <button
+                        className={appStyles.secondaryButton}
+                        type="button"
+                        disabled={removingShowId === item.showId}
+                        style={{ padding: '4px 10px', fontSize: '0.8rem' }}
+                        onClick={async () => {
+                          setRemovingShowId(item.showId)
+                          try {
+                            await removeSyncFailedShow(item.showId)
+                            await refresh()
+                            setSyncResult((prev) => prev ? {
+                              ...prev,
+                              items: prev.items.filter((i) => i.showId !== item.showId),
+                              total: prev.total - 1,
+                              failed: prev.failed - 1,
+                            } : prev)
+                          } catch(e) {
+                            setSyncError(e instanceof Error ? e.message : 'Failed to remove show')
+                          } finally {
+                            setRemovingShowId(null)
+                          }
+                        }}
+                      >
+                        {removingShowId === item.showId ? 'Removing…' : 'Remove'}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>

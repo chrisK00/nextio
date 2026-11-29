@@ -203,24 +203,24 @@ export default function ListsPage() {
                       <button
                         className={styles.editButton}
                         type="button"
+                        aria-label="Edit list"
                         onClick={(event) => {
                           event.stopPropagation()
                           startEditing(list)
                         }}
                       >
-                        <FiEdit2 size={13} aria-hidden="true" />
-                        <span>Edit</span>
+                        <FiEdit2 size={15} />
                       </button>
                       <button
                         className={styles.deleteButton}
                         type="button"
+                        aria-label="Delete list"
                         onClick={(event) => {
                           event.stopPropagation()
                           void handleDelete(list.id)
                         }}
                       >
-                        <FiTrash2 size={13} aria-hidden="true" />
-                        <span>Delete</span>
+                        <FiTrash2 size={15} />
                       </button>
                     </div>
                   </>

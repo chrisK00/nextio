@@ -103,6 +103,12 @@ body {
 	background: #000;
 }
 
+#startup-splash img {
+	width: min(200px, 50vw);
+	height: auto;
+	display: block;
+}
+
 #startup-splash span {
 	color: var(--accent);
 	font-family: var(--sans);

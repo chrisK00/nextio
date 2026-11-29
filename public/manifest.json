@@ -14,7 +14,7 @@
       "purpose": "any"
     },
     {
-      "src": "/nextio-splash.svg",
+      "src": "/favicon.svg",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"
