@@ -49,7 +49,7 @@ public sealed class LibrarySyncService(
     private static void ApplyShowDetails(UserTvShow show, SearchDetailResponse details)
     {
 
-            show.Title = details.Name;
+            show.Title = details.Name ?? show.Title;
             show.PosterUrl = details.PosterUrl;
             show.Status = details.Status;
             show.Description = details.Description;

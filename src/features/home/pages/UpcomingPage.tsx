@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, useMemo, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
-import { FiCheck, FiExternalLink, FiList, FiPlay, FiShare2, FiVolumeX } from 'react-icons/fi'
+import { FiExternalLink, FiList, FiPlay, FiShare2, FiVolumeX } from 'react-icons/fi'
 import type { TvShow } from "../../../services/apiTypes"
 import styles from '../../../App.module.css'
 import useShows from '../hooks/useShows'

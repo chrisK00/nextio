@@ -1026,7 +1026,7 @@ input:focus-visible {
 
 .detailHeader h2 {
 	margin: 0;
-	color: rgba(243, 244, 246, 0.75);
+	color: var(--text);
 	font-weight: 400;
 }
 

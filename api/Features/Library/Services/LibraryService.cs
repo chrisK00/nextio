@@ -590,6 +590,7 @@ public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService 
     {
         days = Math.Clamp(days, 1, 28);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var since = today.AddDays(-days);
 
         var shows = await _db.UserTvShows
             .AsNoTracking()
