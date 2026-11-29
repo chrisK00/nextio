@@ -417,6 +417,16 @@ export async function createUserList(name: string, description?: string, mediaTy
 	return res.json()
 }
 
+export async function updateUserList(id: string, name: string, description?: string): Promise<import('./apiTypes').UserList> {
+	const res = await fetchWithAuth(`/library/lists/${encodeURIComponent(id)}`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ name, description }),
+	})
+	if(!res.ok) throw new Error(await res.text())
+	return res.json()
+}
+
 export async function deleteUserList(id: string): Promise<void> {
 	await fetchWithAuth(`/library/lists/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }

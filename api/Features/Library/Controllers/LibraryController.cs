@@ -166,6 +166,7 @@ public sealed class LibraryController(ILibraryService libraryService, IConfigura
     public async Task<IActionResult> UpdateList(Guid id, [FromBody] UpdateListRequest request, CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
+        if (string.IsNullOrWhiteSpace(request.Name)) return BadRequest("List name is required.");
         var list = await _libraryService.UpdateUserListAsync(userId, id, request, cancellationToken);
         return list is null ? NotFound() : Ok(list);
     }

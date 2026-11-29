@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { FiArrowLeft, FiPlay, FiTrash2 } from 'react-icons/fi'
 import { getShowDetails, getUserList, removeListItem } from '../../services/api'
 import type { UserList } from '../../services/apiTypes'
 import appStyles from '../../App.module.css'
@@ -60,18 +61,97 @@ export default function ListDetailPage() {
   if(currentError) return <main className={appStyles.mainPanel}><div className={styles.emptyState}>{currentError}</div></main>
   if(!currentList) return <main className={appStyles.mainPanel}><div className={styles.emptyState}>Loading list...</div></main>
 
-  return <main className={appStyles.mainPanel}><section className={styles.page}>
-    <button className={styles.backButton} type="button" onClick={() => navigate('/lists')}>← Back to lists</button>
-    <h1 className={styles.detailTitle}>{currentList.name}</h1>
-    <p className={styles.detailDescription}>{currentList.description || '\u00a0'}</p>
-    <div className={styles.listFilters}><input className={styles.input} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search this list..." /><select className={styles.input} value={genre} onChange={(e) => setGenre(e.target.value)}><option value="">All genres</option>{genres.map((itemGenre) => <option key={itemGenre} value={itemGenre}>{itemGenre} ({genreCounts[itemGenre]})</option>)}</select></div>
-    {items.length === 0 ? <div className={styles.emptyState}>{query ? 'No matching items.' : 'This list is empty.'}</div> : <div className={styles.itemGrid}>
-      {items.map((item) => <div className={styles.itemCard} key={item.id} onClick={() => navigate(`/show/${encodeURIComponent(item.itemId)}`)}>
-        {item.posterUrl && <img src={item.posterUrl} alt="" className={styles.itemPoster} />}
-        <strong>{item.title}</strong>
-        {item.genres.length > 0 && <span className={styles.itemGenres}>{item.genres.join(' · ')}</span>}
-        <button className={styles.deleteButton} type="button" onClick={async (event) => { event.stopPropagation(); const updated = await removeListItem(currentList.id, item.itemId); setList(updated); setDisplayItems((current) => current.filter((displayItem) => displayItem.id !== item.id)) }}>Remove</button>
-      </div>)}
-    </div>}
-  </section></main>
+  return (
+    <main className={appStyles.mainPanel}>
+      <section className={styles.page}>
+        <header className={styles.detailHeader}>
+          <div className={styles.detailHeaderTop}>
+            <button className={appStyles.secondaryButton} type="button" onClick={() => navigate('/lists')}>
+              <FiArrowLeft size={16} aria-hidden="true" />
+              <span>Back</span>
+            </button>
+            <h1 className={styles.detailTitle}>{currentList.name}</h1>
+          </div>
+
+          {currentList.description ? (
+            <p className={styles.detailDescription}>{currentList.description}</p>
+          ) : null}
+
+          <div className={styles.listFilters}>
+            <input
+              className={styles.filterInput}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search this list..."
+            />
+            <select
+              className={styles.filterSelect}
+              value={genre}
+              onChange={(e) => setGenre(e.target.value)}
+            >
+              <option value="">All genres</option>
+              {genres.map((itemGenre) => (
+                <option key={itemGenre} value={itemGenre}>
+                  {itemGenre} ({genreCounts[itemGenre]})
+                </option>
+              ))}
+            </select>
+          </div>
+        </header>
+
+        {items.length === 0 ? (
+          <div className={styles.emptyState}>{query ? 'No matching items.' : 'This list is empty.'}</div>
+        ) : (
+          <div className={styles.itemGrid}>
+            {items.map((item) => (
+              <div
+                className={styles.itemCard}
+                key={item.id}
+                onClick={() => navigate(`/show/${encodeURIComponent(item.itemId)}`)}
+              >
+                <div className={styles.itemPosterWrap}>
+                  {item.posterUrl ? (
+                    <img src={item.posterUrl} alt="" className={styles.itemPoster} loading="lazy" />
+                  ) : (
+                    <div className={styles.posterPlaceholder} />
+                  )}
+                  <a
+                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.title} ${currentList.mediaType === 'movie' ? 'movie' : 'tv show'} official trailer`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.cardPlayBtn}
+                    title="Watch trailer on YouTube"
+                    aria-label={`Watch trailer for ${item.title} on YouTube`}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <FiPlay size={11} style={{ marginLeft: '1px' }} />
+                  </a>
+                  <button
+                    className={styles.cardDeleteBtn}
+                    type="button"
+                    title="Remove from list"
+                    aria-label={`Remove ${item.title} from list`}
+                    onClick={async (event) => {
+                      event.stopPropagation()
+                      const updated = await removeListItem(currentList.id, item.itemId)
+                      setList(updated)
+                      setDisplayItems((current) => current.filter((displayItem) => displayItem.id !== item.id))
+                    }}
+                  >
+                    <FiTrash2 size={12} />
+                  </button>
+                </div>
+                <div className={styles.itemCardBody}>
+                  <strong className={styles.itemTitle}>{item.title}</strong>
+                  {item.genres.length > 0 && (
+                    <span className={styles.itemGenres}>{item.genres.slice(0, 2).join(' · ')}</span>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+    </main>
+  )
 }

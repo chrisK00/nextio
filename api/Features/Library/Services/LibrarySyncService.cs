@@ -36,7 +36,7 @@ public sealed class LibrarySyncService(
             // Keep the user's last activity timestamp intact; only record the sync attempt metadata.
             show.SyncError = ex.Message;
             show.LastSyncedAt = DateTime.UtcNow;
-            _logger.LogError(ex, "Failed to sync TV show {ShowId}", show.ShowId);
+            _logger.LogError(ex, "Failed to sync TV show \"{Title}\" (ShowId: {ShowId})", show.Title, show.ShowId);
         }
     }
 
@@ -145,7 +145,8 @@ public sealed class LibrarySyncService(
                 }
                 catch (Exception ex)
                 {
-                    errors.Add($"Failed syncing {show.Id} for user {show.UserId}: {ex.Message}");
+                    errors.Add($"Failed syncing \"{show.Title}\" (ShowId: {show.ShowId}, Id: {show.Id}) for user {show.UserId}: {ex.Message}");
+                    _logger.LogError(ex, "Failed syncing \"{Title}\" (ShowId: {ShowId}, Id: {Id}) for user {UserId}", show.Title, show.ShowId, show.Id, show.UserId);
                 }
             }
 

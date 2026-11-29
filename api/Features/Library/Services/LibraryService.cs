@@ -474,7 +474,7 @@ public sealed class LibraryService(ApplicationDbContext db, ILibrarySyncService 
         if (list is null) return null;
 
         list.Name = request.Name.Trim();
-        list.Description = request.Description?.Trim();
+        list.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
         list.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(cancellationToken);
         return MapListToDto(list);

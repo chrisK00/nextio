@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import type { TvShow, UserList } from "../../../services/apiTypes"
 import styles from '../../../App.module.css'
+import { FiArrowLeft } from 'react-icons/fi'
 import ShowSeasons from './ShowSeasons'
 import * as api from '../../../services/api'
 
@@ -23,6 +24,7 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 
 	const [isDescriptionExpanded, setDescriptionExpanded] = useState(false);
 	const [showStickyHeader, setShowStickyHeader] = useState(false);
+	const [titleCopied, setTitleCopied] = useState(false);
 	const [showListModal, setShowListModal] = useState(false);
 	const [availableLists, setAvailableLists] = useState<UserList[]>([]);
 	const [listMsg, setListMsg] = useState<string | null>(null);
@@ -49,7 +51,7 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 	}, [])
 
 	useEffect(() => {
-		if(!isMovie && displayShow?.seasons && displayShow.seasons.length > 0) {
+		if(!isMovie && displayShow?.seasons && displayShow.seasons.length > 0 && (displayShow.episodesWatched ?? 0) > 0) {
 			let animationFrame = 0
 			const timer = setTimeout(() => {
 				const firstUnwatched = document.querySelector(`.${styles.episodeButton}:not(.${styles.episodeWatched})`)
@@ -131,7 +133,8 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 			<main className={styles.detailPanel}>
 				<div className={styles.detailHeader}>
 					<button className={styles.secondaryButton} onClick={onBack} type="button">
-						← Back
+						<FiArrowLeft size={16} aria-hidden="true" />
+						<span>Back</span>
 					</button>
 				</div>
 				<div className={styles.emptyState}>Loading show details...</div>
@@ -144,7 +147,8 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 			<main className={styles.detailPanel}>
 				<div className={styles.detailHeader}>
 					<button className={styles.secondaryButton} onClick={onBack} type="button">
-						← Back
+						<FiArrowLeft size={16} aria-hidden="true" />
+						<span>Back</span>
 					</button>
 				</div>
 			</main>
@@ -156,7 +160,8 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 			{showStickyHeader && (
 				<div className={styles.stickyDetailHeader} onClick={scrollToTop} role="button" tabIndex={0}>
 					<button className={styles.secondaryButton} onClick={(e) => { e.stopPropagation(); onBack(); }} type="button" style={{ padding: '6px 12px', minHeight: '32px' }}>
-						← Back
+						<FiArrowLeft size={14} aria-hidden="true" />
+						<span>Back</span>
 					</button>
 					<span className={styles.stickyTitle}>{displayShow?.title}</span>
 					<span className={styles.stickyScrollHint}>↑ Top</span>
@@ -166,7 +171,8 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 			<div className={styles.detailHeader}>
 				<div className={styles.detailHeaderActions}>
 					<button className={styles.secondaryButton} onClick={onBack} type="button">
-						← Back
+						<FiArrowLeft size={16} aria-hidden="true" />
+						<span>Back</span>
 					</button>
 					<div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
 						{show?.title && (
@@ -358,7 +364,19 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 						</div>
 					)}
 					<div className={styles.detailHeaderInfo}>
-						<h2>{show?.title}</h2>
+						<h2
+						title="Click to copy title"
+						style={{ cursor: 'pointer', userSelect: 'none' }}
+						onClick={() => {
+							if (!show?.title) return
+							navigator.clipboard.writeText(show.title).then(() => {
+								setTitleCopied(true)
+								setTimeout(() => setTitleCopied(false), 2000)
+							})
+						}}
+					>
+						{show?.title}{titleCopied && <span style={{ marginLeft: '8px', fontSize: '0.75rem', fontWeight: 'normal', color: 'var(--accent)', verticalAlign: 'middle' }}>✓ copied</span>}
+					</h2>
 						<div className={styles.showMeta}>
 							{show?.status && <span>Status: <strong>{show.status}</strong></span>}
 							{show?.releaseDate && <span>({new Date(show.releaseDate).getFullYear()})</span>}

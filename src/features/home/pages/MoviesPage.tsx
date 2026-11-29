@@ -22,7 +22,8 @@ const cachedMovies: Record<string, WatchlistItem[]> = {}
 export default function MoviesPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const filter = (searchParams.get('status') as MovieFilter | null) ?? 'all'
+  const statusParam = searchParams.get('status')
+  const filter: MovieFilter = statusParam === 'watched' || statusParam === 'all' ? statusParam : 'unwatched'
   const [loading, setLoading] = useState(!cachedMovies[filter]?.length)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -128,7 +129,7 @@ export default function MoviesPage() {
 
   function setFilter(nextFilter: MovieFilter) {
     const params = new URLSearchParams(searchParams)
-    if(nextFilter === 'all') {
+    if(nextFilter === 'unwatched') {
       params.delete('status')
     } else {
       params.set('status', nextFilter)

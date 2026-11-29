@@ -133,4 +133,34 @@ public class LibraryServiceTests : IDisposable
         var emptyMovies = await _service.GetMovieLibraryAsync(userId);
         Assert.Equal(0, emptyMovies.Length);
     }
+
+    [Fact]
+    public async Task UpdateUserListAsync_ShouldUpdateNameAndDescription()
+    {
+        var userId = Guid.NewGuid();
+        var createRequest = new CreateListRequest("Initial Name", "Initial Description", "movie");
+        var created = await _service.CreateUserListAsync(userId, createRequest);
+
+        var updateRequest = new UpdateListRequest("Updated Name", "Updated Description");
+        var updated = await _service.UpdateUserListAsync(userId, created.Id, updateRequest);
+
+        Assert.NotNull(updated);
+        Assert.Equal("Updated Name", updated.Name);
+        Assert.Equal("Updated Description", updated.Description);
+
+        var dbList = await _db.UserLists.FirstOrDefaultAsync(l => l.Id == created.Id);
+        Assert.NotNull(dbList);
+        Assert.Equal("Updated Name", dbList.Name);
+        Assert.Equal("Updated Description", dbList.Description);
+    }
+
+    [Fact]
+    public async Task UpdateUserListAsync_WhenListDoesNotExist_ShouldReturnNull()
+    {
+        var userId = Guid.NewGuid();
+        var updateRequest = new UpdateListRequest("Any Name", null);
+        var result = await _service.UpdateUserListAsync(userId, Guid.NewGuid(), updateRequest);
+
+        Assert.Null(result);
+    }
 }

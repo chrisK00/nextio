@@ -20,6 +20,10 @@
 
 .primaryButton,
 .secondaryButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
 	border: 1px solid transparent;
 	border-radius: 999px;
 	padding: 10px 16px;
@@ -28,7 +32,15 @@
 	transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 	font: inherit;
 	font-size: 0.9rem;
+	line-height: 1;
 	touch-action: manipulation;
+	flex-shrink: 0;
+}
+
+.primaryButton svg,
+.secondaryButton svg {
+	flex-shrink: 0;
+	display: block;
 }
 
 .primaryButton {
@@ -977,6 +989,8 @@ input:focus-visible {
 
 .detailHeader h2 {
 	margin: 0;
+	color: rgba(243, 244, 246, 0.75);
+	font-weight: 400;
 }
 
 .showMeta {
@@ -1071,7 +1085,7 @@ input:focus-visible {
 	font-size: 0.75rem;
 	line-height: 0.8rem;
 	font-weight: 400;
-	color: var(--text);
+	color: color-mix(in srgb, var(--text-h) 30%, var(--text));
 	white-space: nowrap;
 }
 
