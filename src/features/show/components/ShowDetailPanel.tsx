@@ -27,7 +27,7 @@ function buildYouTubeSearchUrl(title: string, mediaType: string, seasonNum?: num
 function buildYouTubeAppUrl(title: string, mediaType: string, seasonNum?: number): string {
 	const base = `${title} ${mediaType === 'movie' ? 'movie' : 'tv show'}`
 	const query = seasonNum != null ? `${base} season ${seasonNum} recap` : `${base} official trailer`
-	return `vnd.youtube://results?search_query=${encodeURIComponent(query)}`
+	return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
 }
 
 function formatCompactCount(value: number): string {
@@ -155,23 +155,21 @@ function YtButton({ show }: { show: TvShow }) {
 						>
 							🌐 Open trailer in browser
 						</a>
-						<a
+						<button
 							className={styles.ytActionSheetItem}
-							href={buildYouTubeAppUrl(show.title, show.mediaType ?? 'tv')}
-							onClick={() => setOptionsOpen(false)}
+							type="button"
+							onClick={() => { setOptionsOpen(false); window.location.href = buildYouTubeAppUrl(show.title, show.mediaType ?? 'tv') }}
 						>
 							▶ Open trailer in YouTube app
-						</a>
+						</button>
 						{show.mediaType !== 'movie' && recapSeason != null && (
-							<a
+							<button
 								className={styles.ytActionSheetItem}
-								href={buildYouTubeSearchUrl(show.title, show.mediaType ?? 'tv', recapSeason)}
-								target="_blank"
-								rel="noopener noreferrer"
-								onClick={() => setOptionsOpen(false)}
+								type="button"
+								onClick={() => { setOptionsOpen(false); window.location.href = buildYouTubeAppUrl(show.title, show.mediaType ?? 'tv', recapSeason) }}
 							>
 								🎬 Season {recapSeason} recap
-							</a>
+							</button>
 						)}
 						<button
 							className={styles.ytActionSheetItem}
