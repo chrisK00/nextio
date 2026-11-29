@@ -111,7 +111,7 @@ export default function ListDetailPage() {
 
   const getShowPath = (item: DisplayItem) => `/show/${encodeURIComponent(item.itemId)}`
   const getAbsoluteShowUrl = (item: DisplayItem) => `${window.location.origin}${getShowPath(item)}`
-  const getYoutubeUrl = (item: DisplayItem) => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.title} ${listMediaType === 'movie' ? 'movie' : 'tv show'} official trailer`)}`
+  const getYoutubeUrl = (item: DisplayItem) => `vnd.youtube://results?search_query=${encodeURIComponent(`${item.title} ${listMediaType === 'movie' ? 'movie' : 'tv show'} official trailer`)}`
   const getRottenUrl = (item: DisplayItem) => `https://www.rottentomatoes.com/search?search=${encodeURIComponent(item.title)}`
 
   async function handleShare(item: DisplayItem) {
@@ -203,7 +203,7 @@ export default function ListDetailPage() {
                     <div className={styles.posterPlaceholder} />
                   )}
                   <a
-                    href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${item.title} ${currentList.mediaType === 'movie' ? 'movie' : 'tv show'} official trailer`)}`}
+                    href={`vnd.youtube://results?search_query=${encodeURIComponent(`${item.title} ${currentList.mediaType === 'movie' ? 'movie' : 'tv show'} official trailer`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={styles.cardPlayBtn}

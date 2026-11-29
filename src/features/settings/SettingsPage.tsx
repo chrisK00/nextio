@@ -56,7 +56,73 @@ function MutedShowsSection() {
   )
 }
 
-export default function SettingsPage() {
+function SyncFailedShowsSection() {
+  const { tvShows, refresh } = useAppContext()
+  const failedShows = tvShows.filter((s) => s.syncError)
+  const [expanded, setExpanded] = useState(false)
+  const [removingId, setRemovingId] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+
+  if(failedShows.length === 0) return null
+
+  async function handleRemove(showId: string) {
+    setRemovingId(showId)
+    setRemoveError(null)
+    try {
+      await removeSyncFailedShow(showId)
+      await refresh()
+    } catch(e) {
+      setRemoveError(e instanceof Error ? e.message : 'Failed to remove show')
+    } finally {
+      setRemovingId(null)
+    }
+  }
+
+  return (
+    <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
+      <div>
+        <strong>⚠️ Sync Failed Shows</strong>
+        <p>These shows could not be synced from TMDb (e.g. 404 not found). You can remove them from your library.</p>
+      </div>
+      <div className={styles.progressStat}>
+        <button
+          className={styles.progressCountButton}
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+        >
+          {failedShows.length}
+        </button>
+      </div>
+      {expanded && (
+        <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+          {failedShows.map((show) => (
+            <li key={show.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between' }}>
+                <span style={{ fontWeight: 500 }}>{show.title}</span>
+                <button
+                  className={appStyles.secondaryButton}
+                  type="button"
+                  style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap', color: '#ef4444', borderColor: '#ef4444' }}
+                  disabled={removingId === show.id}
+                  onClick={() => void handleRemove(show.id)}
+                >
+                  {removingId === show.id ? 'Removing…' : 'Remove'}
+                </button>
+              </div>
+              {show.syncError && (
+                <span style={{ fontSize: '0.78rem', color: 'var(--text)', opacity: 0.6 }}>{show.syncError}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {removeError && <p style={{ color: '#ef4444', margin: '4px 0 0' }}>{removeError}</p>}
+    </section>
+  )
+}
+
+
   const { settings, toggleSetting, updateSetting, tvShows, refresh, username, logout } = useAppContext()
   const navigate = useNavigate()
   const [syncLoading, setSyncLoading] = useState(false)
@@ -377,6 +443,7 @@ export default function SettingsPage() {
         </section>
 
         <MutedShowsSection />
+        <SyncFailedShowsSection />
 
         <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
           <div>

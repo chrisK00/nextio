@@ -92,7 +92,7 @@ function UpcomingCard({ show, onClick, onMute }: { show: TvShow; onClick: (show:
         }
     }
 
-    const buildYtUrl = () => `https://www.youtube.com/results?search_query=${encodeURIComponent(`${show.title} tv show official trailer`)}`
+    const buildYtUrl = () => `vnd.youtube://results?search_query=${encodeURIComponent(`${show.title} tv show official trailer`)}`
     const buildRtUrl = () => `https://www.rottentomatoes.com/search?search=${encodeURIComponent(show.title)}`
 
     return (
@@ -358,7 +358,7 @@ export default function UpcomingPage() {
         <main className={styles.mainPanel}>
             <LibraryStatusBanner />
             <section className={styles.tabContent}>
-                <div className={styles.watchingToolbar}>
+                <div className={styles.watchingToolbar} style={{ justifyContent: 'center' }}>
                     <div className={styles.sortControls}>
                         {upcomingFilters.map((f) => (
                             <FilterButton

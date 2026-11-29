@@ -59,9 +59,9 @@ function absoluteShowUrl(show: TvShow) {
     return `${window.location.origin}${showPath(show)}`
 }
 
-function buildYouTubeSearchUrl(show: TvShow) {
+function buildYouTubeAppUrl(show: TvShow) {
     const mediaType = show.mediaType === 'movie' ? 'movie' : 'tv show'
-    return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${show.title} ${mediaType} official trailer`)}`
+    return `vnd.youtube://results?search_query=${encodeURIComponent(`${show.title} ${mediaType} official trailer`)}`
 }
 
 function buildRottenTomatoesSearchUrl(show: TvShow) {
@@ -240,7 +240,7 @@ export default function ShowCard({ show, action, onClick, compact = false, showR
                         ))}
                         <a
                             className={styles.ytActionSheetItem}
-                            href={buildYouTubeSearchUrl(show)}
+                            href={buildYouTubeAppUrl(show)}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => setSheetOpen(false)}
