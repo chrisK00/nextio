@@ -122,7 +122,7 @@ function SyncFailedShowsSection() {
   )
 }
 
-
+export default function SettingsPage() {
   const { settings, toggleSetting, updateSetting, tvShows, refresh, username, logout } = useAppContext()
   const navigate = useNavigate()
   const [syncLoading, setSyncLoading] = useState(false)
