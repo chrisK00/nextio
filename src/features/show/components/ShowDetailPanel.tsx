@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import type { TvShow } from "../../../services/apiTypes"
 import styles from '../../../App.module.css'
-import { FiArrowLeft, FiExternalLink, FiShare2 } from 'react-icons/fi'
+import { FiArrowLeft, FiExternalLink, FiShare2, FiStar } from 'react-icons/fi'
 import { CiBookmark } from 'react-icons/ci'
 import ShowSeasons from './ShowSeasons'
 import AddToListModal from './AddToListModal'
@@ -363,10 +363,11 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 			{isLoading && <div className={styles.loadingBar} />}
 			<div className={styles.detailHeader}>
 				<div className={`${styles.detailHeaderActions} ${isMovie ? styles.detailHeaderActionsMovie : ''}`}>
-					<div className={styles.detailHeaderActionsLeft}>
-						<button className={styles.detailBackBtn} onClick={onBack} type="button" aria-label="Back" title="Back">
-							<FiArrowLeft size={16} aria-hidden="true" />
-						</button>
+					<button className={styles.detailBackBtn} onClick={onBack} type="button" aria-label="Back" title="Back">
+						<FiArrowLeft size={18} aria-hidden="true" />
+					</button>
+
+					<div className={styles.detailHeaderActionsCenter}>
 						{show?.title && (
 							<YtButton show={show} />
 						)}
@@ -396,9 +397,6 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 								</span>
 							)}
 						</button>
-					</div>
-
-					<div className={styles.detailHeaderActionsRight}>
 						{displayShow?.mediaType === 'movie' && isTracked && onToggleMovieWatched && (
 							<button
 								className={styles.secondaryButton}
@@ -408,17 +406,30 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 								{isMovieWatched ? 'Mark unwatched' : 'Mark watched'}
 							</button>
 						)}
-						<button
-							className={isTracked ? styles.secondaryButton : styles.primaryButton}
-							onClick={() => show && onFollowToggle(show, isTracked)}
-							type="button"
-						>
-							{isTracked ? 'Unfollow' : 'Follow'}
-							{isTracked && show?.isUpcomingMuted && (
-								<span title="Upcoming episodes are muted — this show won't appear on the Upcoming page" style={{ marginLeft: '4px', fontSize: '0.75em', opacity: 0.7 }}>🔇</span>
-							)}
-						</button>
 					</div>
+
+					<button
+						className={isTracked ? styles.detailFollowBtn : `${styles.detailFollowBtn} ${styles.detailFollowBtnActive}`}
+						onClick={() => show && onFollowToggle(show, isTracked)}
+						type="button"
+						aria-pressed={isTracked}
+						aria-label={isTracked ? 'Unfollow this show' : 'Follow this show'}
+						title={isTracked ? 'Unfollow' : 'Follow'}
+					>
+						<FiStar
+							size={20}
+							aria-hidden="true"
+							fill={isTracked ? 'currentColor' : 'none'}
+						/>
+						{isTracked && show?.isUpcomingMuted && (
+							<span
+								className={styles.detailFollowMutedBadge}
+								title="Upcoming episodes are muted — this show won't appear on the Upcoming page"
+							>
+								🔇
+							</span>
+						)}
+					</button>
 				</div>
 
 				{showListModal && displayShow && (
