@@ -8,13 +8,64 @@
 
 .settingsGrid {
 	display: grid;
-	gap: 18px;
+	gap: 16px;
 	grid-template-columns: 1fr;
 }
 
 .settingsCard {
 	display: grid;
 	gap: 14px;
+	padding: 16px;
+	background: var(--code-bg);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	box-sizing: border-box;
+}
+
+.statsRow {
+	display: flex;
+	gap: 20px;
+	margin-top: 10px;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.toggleCard {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 14px 16px;
+	background: var(--code-bg);
+	border: 1px solid var(--border);
+	border-radius: 16px;
+	box-sizing: border-box;
+	cursor: pointer;
+}
+
+.toggleCard strong {
+	font-size: 0.95rem;
+}
+
+.miniButton {
+	min-height: 32px !important;
+	height: 32px !important;
+	padding: 0 14px !important;
+	font-size: 0.82rem !important;
+	border-radius: 999px !important;
+	flex-shrink: 0;
+}
+
+.togglesRow {
+	display: grid;
+	gap: 12px;
+	grid-template-columns: 1fr;
+}
+
+@media (min-width: 600px) {
+	.togglesRow {
+		grid-template-columns: 1fr 1fr;
+	}
 }
 
 .accountRow {
@@ -73,7 +124,7 @@
 .progressStat {
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	gap: 6px;
 }
 

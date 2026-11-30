@@ -10,6 +10,7 @@ import { useAppContext } from '../../../state/AppContext'
 import useGenreFilter from '../../../hooks/useGenreFilter'
 import GenreSelect from '../../../components/common/GenreSelect'
 import LibraryStatusBanner from '../../../components/common/LibraryStatusBanner'
+import { FiX } from 'react-icons/fi'
 
 type UnwatchedFilter = 'continue' | 'all' | 'notStarted'
 
@@ -126,13 +127,14 @@ export default function UnwatchedPage() {
 			{exportStatusLoaded && showBackupReminder && !hasRecentLibraryExport(lastExportAt) && (
 				<div className={styles.backupReminder} role="status">
 					<div className={styles.backupReminderHeader}>
-						<strong>Keep your library safe</strong>
+						<p className={styles.backupReminderText}>Keep your library safe</p>
 						<div className={styles.backupReminderActions}>
 							<button className={styles.backupReminderLink} onClick={() => navigate('/settings')} type="button">Export now</button>
-							<button className={styles.backupReminderDismiss} onClick={() => setShowBackupReminder(false)} type="button" aria-label="Dismiss backup reminder">×</button>
+							<button className={styles.backupReminderDismiss} onClick={() => setShowBackupReminder(false)} type="button" aria-label="Dismiss backup reminder">
+								<FiX size={18} aria-hidden="true" />
+							</button>
 						</div>
 					</div>
-					<span>You haven’t exported a library backup in the last 30 days.</span>
 				</div>
 			)}
 			<section className={styles.tabContent}>

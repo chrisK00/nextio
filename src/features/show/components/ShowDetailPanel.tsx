@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import type { TvShow } from "../../../services/apiTypes"
 import styles from '../../../App.module.css'
 import { FiArrowLeft, FiExternalLink, FiShare2 } from 'react-icons/fi'
+import { CiBookmark } from 'react-icons/ci'
 import ShowSeasons from './ShowSeasons'
 import AddToListModal from './AddToListModal'
 import * as api from '../../../services/api'
@@ -27,7 +28,7 @@ function buildYouTubeSearchUrl(title: string, mediaType: string, seasonNum?: num
 function buildYouTubeAppUrl(title: string, mediaType: string, seasonNum?: number): string {
 	const base = `${title} ${mediaType === 'movie' ? 'movie' : 'tv show'}`
 	const query = seasonNum != null ? `${base} season ${seasonNum} recap` : `${base} official trailer`
-	return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+	return `vnd.youtube://results?search_query=${encodeURIComponent(query)}`
 }
 
 function formatCompactCount(value: number): string {
@@ -387,7 +388,8 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 							type="button"
 							title={listMembershipCount > 0 ? `In ${listMembershipCount} list${listMembershipCount === 1 ? '' : 's'}` : 'Add to lists'}
 						>
-							Lists
+							<CiBookmark size={16} aria-hidden="true" />
+							<span>Lists</span>
 							{listMembershipCount > 0 && (
 								<span className={styles.listBadgeCorner} aria-label={`In ${listMembershipCount} lists`}>
 									{listMembershipCount}
@@ -462,7 +464,7 @@ export default function ShowDetailPanel({ show, isLoading, onBack, onToggleEpiso
 										</span>
 									)}
 									{typeof show?.runtime === 'number' && show.runtime > 0 && (
-										<span>⏱️ <strong>{show.runtime >= 60 ? `${Math.floor(show.runtime / 60)}h ${show.runtime % 60}m` : `${show.runtime}m`}</strong></span>
+										<span>⏱️ {show.runtime >= 60 ? `${Math.floor(show.runtime / 60)}h ${show.runtime % 60}m` : `${show.runtime}m`}</span>
 									)}
 								</div>
 							)}

@@ -100,13 +100,13 @@ input:focus-visible {
 
 .backupReminder {
 	display: flex;
-	flex-direction: column;
-	align-items: stretch;
-	gap: 4px;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
 	margin-bottom: 14px;
-	padding: 12px 16px;
+	padding: 10px 16px;
 	border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
-	border-radius: 14px;
+	border-radius: 999px;
 	background: color-mix(in srgb, var(--accent) 10%, var(--code-bg));
 }
 
@@ -115,32 +115,60 @@ input:focus-visible {
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
+	width: 100%;
+}
+
+.backupReminderText {
+	margin: 0;
+	font-weight: 500;
+	font-size: 0.92rem;
+	color: var(--text-h);
 }
 
 .backupReminderActions {
 	display: flex;
 	align-items: center;
-	gap: 14px;
+	gap: 8px;
+	flex-shrink: 0;
 }
 
 .backupReminderLink {
-	border: 0;
-	padding: 0;
-	background: transparent;
-	color: var(--accent);
+	border: 1px solid var(--accent);
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--accent);
+	color: #fff;
 	font: inherit;
-	font-weight: 700;
+	font-size: 0.82rem;
+	font-weight: 600;
 	cursor: pointer;
+	line-height: 1.4;
+	transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.backupReminderLink:hover {
+	opacity: 0.9;
+	transform: translateY(-1px);
 }
 
 .backupReminderDismiss {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	border: 0;
-	padding: 0 2px;
+	padding: 4px;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
 	background: transparent;
 	color: var(--text);
-	font-size: 24px;
-	line-height: 1;
 	cursor: pointer;
+	transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.backupReminderDismiss:hover {
+	background-color: var(--border);
+	color: var(--text-h);
 }
 
 .backupReminderDismiss:hover { color: var(--text-h); }
@@ -916,9 +944,9 @@ input:focus-visible {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 38px;
-	height: 38px;
-	min-width: 38px;
+	width: 40px;
+	height: 40px;
+	min-width: 40px;
 	padding: 0;
 	border-radius: 50%;
 	border: 1px solid var(--border);
@@ -936,8 +964,8 @@ input:focus-visible {
 
 .detailHeaderActions .secondaryButton,
 .detailHeaderActions .primaryButton {
-	height: 38px;
-	min-height: 38px;
+	height: 40px;
+	min-height: 40px;
 	padding: 0 13px;
 	font-size: 0.88rem;
 	line-height: 1;
@@ -1028,6 +1056,7 @@ input:focus-visible {
 	margin: 0;
 	color: var(--text);
 	font-weight: 400;
+	font-size: 20px;
 }
 
 .titleYear {
@@ -1118,10 +1147,10 @@ input:focus-visible {
 
 .showDescriptionFull {
 	margin: 0;
-	font-size: 0.92rem;
+	font-size: 1rem;
 	line-height: 1.6;
 	color: var(--text);
-	opacity: 0.92;
+	opacity: 0.95;
 	word-break: break-word;
 }
 
@@ -1262,10 +1291,10 @@ input:focus-visible {
 
 .showDescription {
 	margin: 5px 0 0;
-	font-size: 0.84rem;
-	line-height: 1.45;
+	font-size: 0.92rem;
+	line-height: 1.5;
 	color: var(--text);
-	opacity: 0.9;
+	opacity: 0.92;
 	word-break: break-word;
 }
 
@@ -1282,6 +1311,7 @@ input:focus-visible {
 .seasonSection h3 {
 	margin: 0 0 16px;
 	color: var(--text-h);
+	font-size: 1.15rem;
 }
 
 .episodeGrid {

@@ -12,6 +12,13 @@
 		<link rel="apple-touch-icon" href="/favicon.svg" />
 		<link rel="apple-touch-startup-image" href="/nextio-splash.svg" />
 		<link rel="preload" href="/nextio-splash.svg" as="image" type="image/svg+xml" />
+		<script>
+			// If running as an installed PWA (standalone display mode), Android already shows
+			// the OS app-icon splash screen. Suppress the in-DOM splash to avoid double splash.
+			if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+				document.documentElement.classList.add('pwa-standalone');
+			}
+		</script>
 		<title>nextio</title>
 	</head>
 	<body>

@@ -20,30 +20,28 @@ function MutedShowsSection() {
   if(mutedShows.length === 0) return null
 
   return (
-    <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
-      <div>
-        <strong>🔇 Muted from Upcoming</strong>
-        <p>Hidden on Upcoming. Still appear in Unwatched and My Shows.</p>
-      </div>
+    <>
       <div className={styles.progressStat}>
+        <span>🔇 Muted from Upcoming:</span>
         <button
           className={styles.progressCountButton}
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
+          aria-label={`Show ${mutedShows.length} muted shows`}
         >
           {mutedShows.length}
         </button>
       </div>
       {expanded && (
-        <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+        <ul className={styles.progressShowList} style={{ margin: '4px 0 0', paddingLeft: '20px' }}>
           {mutedShows.map((show) => (
-            <li key={show.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between' }}>
+            <li key={show.id} style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between', marginBottom: '6px' }}>
               <span style={{ fontWeight: 500 }}>{show.title}</span>
               <button
                 className={appStyles.secondaryButton}
                 type="button"
-                style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+                style={{ padding: '4px 10px', fontSize: '0.8rem', whiteSpace: 'nowrap', minHeight: '28px', height: '28px' }}
                 onClick={() => void unmuteShow(show.id)}
               >
                 Unmute
@@ -52,7 +50,7 @@ function MutedShowsSection() {
           ))}
         </ul>
       )}
-    </section>
+    </>
   )
 }
 
@@ -81,34 +79,48 @@ function SyncFailedShowsSection() {
   return (
     <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
       <div>
-        <strong>⚠️ Sync Failed Shows</strong>
-        <p>These shows could not be synced from TMDb (e.g. 404 not found). You can remove them from your library.</p>
-      </div>
-      <div className={styles.progressStat}>
-        <button
-          className={styles.progressCountButton}
-          type="button"
-          onClick={() => setExpanded((v) => !v)}
-          aria-expanded={expanded}
-        >
-          {failedShows.length}
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <strong>⚠️ Sync Failed Shows:</strong>
+          <button
+            className={styles.progressCountButton}
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-expanded={expanded}
+          >
+            {failedShows.length}
+          </button>
+        </div>
+        <p style={{ marginTop: '4px' }}>These shows could not be synced from TMDb (e.g. 404 not found). You can view details or remove them from your library.</p>
       </div>
       {expanded && (
         <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0 0', display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
           {failedShows.map((show) => (
             <li key={show.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', justifyContent: 'space-between' }}>
-                <span style={{ fontWeight: 500 }}>{show.title}</span>
-                <button
-                  className={appStyles.secondaryButton}
-                  type="button"
-                  style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap', color: '#ef4444', borderColor: '#ef4444' }}
-                  disabled={removingId === show.id}
-                  onClick={() => void handleRemove(show.id)}
+                <Link
+                  to={`/show/${encodeURIComponent(show.id)}`}
+                  style={{ fontWeight: 500, color: 'inherit', textDecoration: 'none' }}
                 >
-                  {removingId === show.id ? 'Removing…' : 'Remove'}
-                </button>
+                  {show.title}
+                </Link>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Link
+                    to={`/show/${encodeURIComponent(show.id)}`}
+                    className={appStyles.secondaryButton}
+                    style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap', textDecoration: 'none' }}
+                  >
+                    Open
+                  </Link>
+                  <button
+                    className={appStyles.secondaryButton}
+                    type="button"
+                    style={{ padding: '6px 12px', fontSize: '0.85rem', whiteSpace: 'nowrap', color: '#ef4444', borderColor: '#ef4444' }}
+                    disabled={removingId === show.id}
+                    onClick={() => void handleRemove(show.id)}
+                  >
+                    {removingId === show.id ? 'Removing…' : 'Remove'}
+                  </button>
+                </div>
               </div>
               {show.syncError && (
                 <span style={{ fontSize: '0.78rem', color: 'var(--text)', opacity: 0.6 }}>{show.syncError}</span>
@@ -363,7 +375,7 @@ export default function SettingsPage() {
           <div>
             <strong>Library statistics</strong>
             {stats ? (
-              <div style={{ display: 'flex', gap: '30px', marginTop: '10px', flexWrap: 'wrap' }}>
+              <div className={styles.statsRow}>
                 <div>Total Movies: <strong style={{ color: 'var(--accent)' }}>{stats.totalMovies}</strong></div>
                 <div>Total TV Shows: <strong style={{ color: 'var(--accent)' }}>{stats.totalTvShows}</strong></div>
                 <div className={styles.progressStat}>
@@ -380,6 +392,7 @@ export default function SettingsPage() {
                     {stats.showsWithEpisodesButNotFollowed}
                   </button>
                 </div>
+                <MutedShowsSection />
                 <ul
                   className={styles.progressShowList}
                   id="unfollowed-shows-list"
@@ -398,24 +411,21 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <label className={styles.settingsCard}>
-          <div>
+        <div className={`${styles.togglesRow} ${appStyles.wideCard}`}>
+          <label className={`${styles.settingsCard} ${styles.toggleCard}`}>
             <strong>Dark mode</strong>
-          </div>
-          <button className={appStyles.primaryButton} onClick={() => void toggleSetting('darkMode')} type="button">
-            {settings?.darkMode ? 'On' : 'Off'}
-          </button>
-        </label>
+            <button className={`${appStyles.primaryButton} ${styles.miniButton}`} onClick={() => void toggleSetting('darkMode')} type="button">
+              {settings?.darkMode ? 'On' : 'Off'}
+            </button>
+          </label>
 
-        <label className={styles.settingsCard}>
-          <div>
+          <label className={`${styles.settingsCard} ${styles.toggleCard}`}>
             <strong>NSFW Content</strong>
-            <p>Include adult / 18+ items in TMDb search results.</p>
-          </div>
-          <button className={appStyles.primaryButton} onClick={() => void toggleSetting('nsfwEnabled')} type="button">
-            {settings?.nsfwEnabled ? 'Enabled' : 'Disabled'}
-          </button>
-        </label>
+            <button className={`${appStyles.primaryButton} ${styles.miniButton}`} onClick={() => void toggleSetting('nsfwEnabled')} type="button">
+              {settings?.nsfwEnabled ? 'Enabled' : 'Disabled'}
+            </button>
+          </label>
+        </div>
 
         <section className={styles.settingsCard}>
           <div>
@@ -442,7 +452,6 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        <MutedShowsSection />
         <SyncFailedShowsSection />
 
         <section className={`${styles.settingsCard} ${appStyles.wideCard}`}>
@@ -514,11 +523,49 @@ export default function SettingsPage() {
                     ({new Date(stats.lastSyncAt).toLocaleString()})
                   </span>
                 )}
-                {stats.lastSyncMessage && (
-                  <p style={{ margin: '4px 0 0', fontStyle: 'italic', color: 'var(--text)' }}>
-                    {stats.lastSyncMessage}
-                  </p>
-                )}
+                {stats.lastSyncMessage && (() => {
+                  const match = stats.lastSyncMessage.match(/ShowId:\s*([^\s,\)]+)/i)
+                  const failedShowId = match ? match[1] : null
+                  return (
+                    <div style={{ margin: '6px 0 0' }}>
+                      <p style={{ margin: 0, fontStyle: 'italic', color: 'var(--text)' }}>
+                        {stats.lastSyncMessage}
+                      </p>
+                      {failedShowId && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '6px' }}>
+                          <Link
+                            to={`/show/${encodeURIComponent(failedShowId)}`}
+                            className={appStyles.secondaryButton}
+                            style={{ padding: '4px 10px', fontSize: '0.8rem', textDecoration: 'none' }}
+                          >
+                            Open show
+                          </Link>
+                          <button
+                            className={appStyles.secondaryButton}
+                            type="button"
+                            style={{ padding: '4px 10px', fontSize: '0.8rem', color: '#ef4444', borderColor: '#ef4444' }}
+                            disabled={removingShowId === failedShowId}
+                            onClick={async () => {
+                              setRemovingShowId(failedShowId)
+                              try {
+                                await removeSyncFailedShow(failedShowId)
+                                await refresh()
+                                const nextStats = await api.getLibraryStats()
+                                setStats(nextStats)
+                              } catch(e) {
+                                setSyncError(e instanceof Error ? e.message : 'Failed to remove show')
+                              } finally {
+                                setRemovingShowId(null)
+                              }
+                            }}
+                          >
+                            {removingShowId === failedShowId ? 'Removing…' : 'Remove show'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })()}
               </div>
             )}
           </div>
